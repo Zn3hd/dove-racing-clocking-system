@@ -1126,3 +1126,43 @@ def test_messenger_rejects_unlinked_sender_and_wrong_page(scenario, monkeypatch)
             SELECT count(*) FROM clocking_events WHERE entry_id = :entry
         """), {"entry": entry}).scalar_one()
     assert count == 0
+
+
+def test_messenger_reused_message_id_does_not_abort_batch(scenario, monkeypatch):
+    import hashlib
+    import hmac
+    import json
+    s = scenario
+    client = s["client"]
+    admin = s["headers"](s["admin"])
+    secret = "integration-secret-" + "z" * 40
+    monkeypatch.setenv("META_APP_SECRET", secret)
+    monkeypatch.setenv("META_PAGE_ID", "batch-page")
+    race = make_race(s)
+    entry = register(s, race, s["pigeon_guest"], "QR")
+    token = client.post("/clocking/qr/tokens", headers=admin,
+                        json={"entry_id": entry}).json()["token"]
+    assert client.post(f"/races/{race}/activate", headers=admin).status_code == 200
+    assert client.post("/clocking/messenger/links", headers=admin, json={
+        "page_id": "batch-page", "sender_psid": "batch-psid",
+        "user_id": str(s["guest"])}).status_code == 201
+
+    def deliver(*events):
+        body = json.dumps({"object": "page", "entry": [{"id": "batch-page", "messaging": [
+            {"sender": {"id": "batch-psid"}, "message": {"mid": mid, "text": text}}
+            for mid, text in events]}]}).encode()
+        signature = "sha256=" + hmac.new(secret.encode(), body, hashlib.sha256).hexdigest()
+        return client.post("/clocking/messenger/webhook", content=body,
+                           headers={"X-Hub-Signature-256": signature})
+
+    command = f"CLOCK {entry} {token}"
+    reused = str(uuid4())
+    assert deliver((reused, command)).json()["processed"] == 1
+    # Same message ID, altered content, followed by a valid new message in one batch.
+    response = deliver((reused, command + "x"), (str(uuid4()), command))
+    assert response.status_code == 200, response.text
+    assert response.json()["processed"] == 1
+    assert response.json()["ignored"] == 1
+    with s["engine"].connect() as db:
+        assert db.execute(text("SELECT count(*) FROM clocking_events WHERE entry_id=:e"),
+                          {"e": entry}).scalar_one() == 2

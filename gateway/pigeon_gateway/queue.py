@@ -8,6 +8,9 @@ from uuid import uuid4
 from .adapters import Reading
 from .config import Config
 
+# Matches the backend's 90-second "stale" heartbeat threshold.
+CONTACT_WINDOW_SECONDS = 90
+
 
 class Queue:
     def __init__(self, path: str):
@@ -21,6 +24,10 @@ class Queue:
             payload TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending',
             attempts INTEGER NOT NULL DEFAULT 0, next_attempt REAL NOT NULL DEFAULT 0,
             last_error TEXT, backend_event_id TEXT, created REAL NOT NULL)""")
+        # Last confirmed server contact per backend/device, in wall-clock seconds.
+        self.db.execute("""CREATE TABLE IF NOT EXISTS server_contact (
+            origin TEXT NOT NULL, device TEXT NOT NULL, confirmed REAL NOT NULL,
+            PRIMARY KEY (origin, device))""")
         self.db.commit()
 
     def close(self):
@@ -32,10 +39,12 @@ class Queue:
         if reading.simulated and config.adapter != "simulator":
             raise ValueError("Simulated readings require a simulator configuration")
         message_id = str(uuid4())
+        # Decided once at capture so the signed payload never changes on retry.
+        buffered = not self.recently_connected(config)
         payload = {"message_id": message_id, "race_id": config.race_id,
                    "ring_uid": config.parse_uid(reading.tag),
                    "device_recorded_at": reading.observed_at.isoformat(),
-                   "offline_buffered": True, "adapter_type": config.adapter,
+                   "offline_buffered": buffered, "adapter_type": config.adapter,
                    "protocol": config.protocol,
                    "capture_mode": 'simulated' if config.adapter == 'simulator' else config.capture_mode,
                    "original_scan": reading.tag.rstrip('\r\n')}
@@ -44,6 +53,18 @@ class Queue:
                 (message_id, config.backend_url.rstrip("/"), config.device_id,
                  json.dumps(payload, sort_keys=True), time.time()))
         return message_id
+
+    def record_contact(self, config: Config):
+        """A heartbeat or delivery was acknowledged by the backend."""
+        with self.db:
+            self.db.execute("""INSERT INTO server_contact(origin,device,confirmed) VALUES (?,?,?)
+                ON CONFLICT(origin,device) DO UPDATE SET confirmed=excluded.confirmed""",
+                (config.backend_url.rstrip("/"), config.device_id, time.time()))
+
+    def recently_connected(self, config: Config) -> bool:
+        row = self.db.execute("SELECT confirmed FROM server_contact WHERE origin=? AND device=?",
+                              (config.backend_url.rstrip("/"), config.device_id)).fetchone()
+        return row is not None and 0 <= time.time() - row["confirmed"] <= CONTACT_WINDOW_SECONDS
 
     def due(self, config: Config, now: float):
         return self.db.execute("""SELECT * FROM events WHERE status='pending'

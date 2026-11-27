@@ -31,6 +31,7 @@ def send_heartbeat(queue, config, token, client, reader_state='not_probed'):
         data = response.json()
         if str(UUID(data['device_id'])) != config.device_id or not data.get('received_at'):
             raise ValueError('Invalid heartbeat acknowledgement')
+        queue.record_contact(config)
         return {'heartbeat': 'received', 'reader_state': reader_state}
     except (httpx.TransportError, ValueError, KeyError, TypeError):
         return {'heartbeat': 'unconfirmed'}
@@ -76,6 +77,7 @@ def synchronize(queue: Queue, config: Config, token: str, client: httpx.Client, 
                 result["retry"] += 1
                 continue
             queue.acknowledge(row, event_id)
+            queue.record_contact(config)
             result["sent"] += 1
         elif response.status_code in (404, 409, 422):
             queue.reject(row, f"Server validation rejected evidence (HTTP {response.status_code})")

@@ -127,7 +127,25 @@ class EvidenceExport {
 class RfidQueue {
   final Database _db;
   final int capacity;
+
+  /// Matches the backend's 90-second "stale" heartbeat threshold.
+  static const contactWindow = Duration(seconds: 90);
+
+  /// Last acknowledged heartbeat or delivery per reader binding. Kept in memory:
+  /// capture is foreground-only, and a new session starts with unknown contact.
+  final Map<String, DateTime> _lastContact = {};
   RfidQueue._(this._db, this.capacity);
+
+  void recordContact(ReaderBinding binding, {DateTime? at}) {
+    _lastContact[binding.key] = at ?? DateTime.now();
+  }
+
+  bool recentlyConnected(ReaderBinding binding, {DateTime? now}) {
+    final last = _lastContact[binding.key];
+    if (last == null) return false;
+    final age = (now ?? DateTime.now()).difference(last);
+    return !age.isNegative && age <= contactWindow;
+  }
 
   static Future<RfidQueue> open(
       {String? path, DatabaseFactory? factory, int capacity = 10000}) async {
@@ -181,7 +199,8 @@ class RfidQueue {
       'message_id': id,
       'race_id': binding.raceId,
       'ring_uid': uid,
-      'offline_buffered': true,
+      // Decided once at capture so the signed envelope never changes on retry.
+      'offline_buffered': !recentlyConnected(binding),
       'device_recorded_at':
           (observedAt ?? DateTime.now()).toUtc().toIso8601String(),
       'adapter_type': adapter.adapterType,

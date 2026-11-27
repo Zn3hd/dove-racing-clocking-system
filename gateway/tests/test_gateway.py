@@ -359,3 +359,30 @@ def test_invalid_acknowledgement_never_marks_scan_sent(tmp_path):
         assert stored["backend_event_id"] is None
     finally:
         queue.close()
+
+
+def test_offline_flag_reflects_recent_server_contact(tmp_path):
+    from datetime import datetime, timezone
+    from uuid import uuid4
+    from pigeon_gateway.adapters import Reading
+    from pigeon_gateway.config import Config
+    from pigeon_gateway.queue import Queue
+    cfg = Config(backend_url='https://example.test', device_id=str(uuid4()), race_id=str(uuid4()),
+                 protocol='test', queue_path=str(tmp_path / 'q.sqlite3'))
+    other = Config(backend_url='https://other.test', device_id=cfg.device_id, race_id=cfg.race_id,
+                   protocol='test', queue_path=cfg.queue_path)
+    queue = Queue(cfg.queue_path)
+    try:
+        def flag():
+            message = queue.enqueue(cfg, Reading('TAG1', datetime.now(timezone.utc), simulated=True))
+            row = next(r for r in queue.due(cfg, 10**12) if r['id'] == message)
+            return json.loads(row['payload'])['offline_buffered']
+        assert flag() is True  # No confirmed contact yet.
+        queue.record_contact(other)
+        assert flag() is True  # Contact is scoped to the backend/device pair.
+        queue.record_contact(cfg)
+        assert flag() is False
+        queue.db.execute("UPDATE server_contact SET confirmed=confirmed-91")
+        assert flag() is True
+    finally:
+        queue.close()

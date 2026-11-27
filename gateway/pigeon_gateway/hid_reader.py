@@ -5,7 +5,7 @@ This is a userspace reader, not an OS kernel driver or vendor protocol guesser.
 from dataclasses import dataclass
 from datetime import datetime, timezone
 
-from .adapters import Adapter, Reading
+from .adapters import Adapter, FrameError, Reading
 
 
 @dataclass(frozen=True)
@@ -44,27 +44,27 @@ class ReportDecoder:
     def feed(self, report: bytes) -> list[str]:
         cfg = self.config
         if len(report) > cfg.report_size:
-            raise ValueError("Oversized HID report")
+            raise FrameError("Oversized HID report")
         if cfg.report_id is not None:
             if not report or report[0] != cfg.report_id:
                 return []  # Other report IDs on the same interface are not scans.
             report = report[1:]
         end = None if cfg.payload_length is None else cfg.payload_offset + cfg.payload_length
         if end is not None and len(report) < end:
-            raise ValueError("Truncated HID payload")
+            raise FrameError("Truncated HID payload")
         payload = report[cfg.payload_offset:end]
         if cfg.padding_byte is not None:
             payload = payload.rstrip(bytes([cfg.padding_byte]))
         if cfg.format == "hex_report":
             if not payload:
-                raise ValueError("Empty HID payload")
+                raise FrameError("Empty HID payload")
             return [payload.hex().upper()]
         if cfg.format == "boot_keyboard":
             if len(payload) != 8 or payload[1] != 0 or payload[0] & ~0x22:
-                raise ValueError("Expected an unmodified or shifted 8-byte boot keyboard report")
+                raise FrameError("Expected an unmodified or shifted 8-byte boot keyboard report")
             keys = payload[2:]
             if any(key in (1, 2, 3) for key in keys):
-                raise ValueError("HID keyboard rollover/error")
+                raise FrameError("HID keyboard rollover/error")
             held = {key for key in keys if key}
             text = ""
             shifted = bool(payload[0] & 0x22)
@@ -83,7 +83,7 @@ class ReportDecoder:
                                      51: (';', ':'), 54: (',', '<'), 55: ('.', '>'), 56: ('/', '?')}[key]
                     text += shift if shifted else normal
                 else:
-                    raise ValueError("Unsupported key in configured US boot keyboard format")
+                    raise FrameError("Unsupported key in configured US boot keyboard format")
             self.held = held
         else:
             text = payload.decode("ascii", errors="strict")
@@ -91,7 +91,7 @@ class ReportDecoder:
         for char in text:
             self.buffer += char
             if len(self.buffer) > 1024:
-                raise ValueError("Oversized HID scan")
+                raise FrameError("Oversized HID scan")
             if char == '\n':
                 scans.append(self.buffer)
                 self.buffer = ""

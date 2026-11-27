@@ -84,6 +84,7 @@ class DeviceSync {
           data['official_result_created'] != false) {
         return 'unconfirmed';
       }
+      queue.recordContact(binding);
       return 'received';
     } catch (_) {
       return 'unconfirmed';
@@ -163,6 +164,7 @@ class DeviceSync {
           }
           if (eventId != null) {
             await queue.acknowledge(row, eventId);
+            queue.recordContact(binding);
             result.received++;
           }
         } else if ([404, 409, 422].contains(response.statusCode)) {

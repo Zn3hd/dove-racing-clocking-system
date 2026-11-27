@@ -7,6 +7,11 @@ import re
 from typing import TextIO
 
 
+class FrameError(ValueError):
+    """One unreadable or non-matching scan. Capture discards it and continues;
+    plain ValueError still means a configuration problem and stops the gateway."""
+
+
 @dataclass(frozen=True)
 class Reading:
     tag: str
@@ -21,12 +26,12 @@ def normalize_tag(raw: str, policy: str) -> str:
         tag = tag.upper()
     elif policy == "hex":
         if not re.fullmatch(r"[0-9A-Fa-f]+(?:[:-][0-9A-Fa-f]+)*", tag):
-            raise ValueError("Tag does not match the configured hexadecimal format")
+            raise FrameError("Tag does not match the configured hexadecimal format")
         tag = tag.replace(":", "").replace("-", "").upper()
     elif policy != "preserve":
         raise ValueError("Unknown normalization policy")
     if not tag or len(tag) > 200 or not tag.isprintable() or tag != tag.strip():
-        raise ValueError("Tag must contain 1–200 printable characters without surrounding whitespace")
+        raise FrameError("Tag must contain 1–200 printable characters without surrounding whitespace")
     return tag
 
 
@@ -53,7 +58,7 @@ class KeyboardLines(Adapter):
     def readings(self):
         while line := self.stream.readline(1024):
             if len(line) > 1024:
-                raise ValueError("Oversized reader line; check the framing configuration")
+                raise FrameError("Oversized reader line; check the framing configuration")
             yield Reading(line, datetime.now(timezone.utc))
 
 
@@ -74,10 +79,15 @@ class SerialLines(Adapter):
                     continue
                 buffer.extend(chunk)
                 if len(buffer) > 1024:
-                    raise ValueError("Oversized serial frame; expected newline-terminated ASCII tags")
+                    raise FrameError("Oversized serial frame; expected newline-terminated ASCII tags")
                 if chunk == b"\n":
-                    yield Reading(buffer.decode("ascii", errors="strict"), datetime.now(timezone.utc))
-                    buffer.clear()
+                    try:
+                        tag = buffer.decode("ascii", errors="strict")
+                    except UnicodeDecodeError as exc:
+                        raise FrameError(f"Serial frame is not ascii text ({exc.reason}); check baud rate and protocol") from exc
+                    finally:
+                        buffer.clear()
+                    yield Reading(tag, datetime.now(timezone.utc))
 
 
 class NetworkLines(Adapter):
@@ -95,7 +105,7 @@ class NetworkLines(Adapter):
             with connection.makefile("r", encoding="ascii", errors="strict", newline="") as stream:
                 while line := stream.readline(1025):
                     if len(line) > 1024:
-                        raise ValueError("Oversized network frame; expected newline-terminated ASCII tags")
+                        raise FrameError("Oversized network frame; expected newline-terminated ASCII tags")
                     if not line.endswith("\n"):
-                        raise ValueError("Incomplete network frame")
+                        raise FrameError("Incomplete network frame")
                     yield Reading(line, datetime.now(timezone.utc))

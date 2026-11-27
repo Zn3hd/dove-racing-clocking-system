@@ -79,3 +79,27 @@ def test_removed_club_member_cannot_read_shared_race_standings(scenario):
         db.execute(text('DELETE FROM club_memberships WHERE club_id=:club AND user_id=:member'),
                    {'club':club,'member':s['member']})
     assert c.get(endpoint,headers=headers).status_code==404
+
+
+def test_member_standings_exclude_simulated_arrivals_before_ranking(scenario):
+    from uuid import uuid4
+    s = scenario
+    c = s["client"]
+    admin = s["headers"](s["admin"])
+    race = make_race(s)
+    entry = register(s, race, s["pigeon_member"], "RFID")
+    assert c.post(f"/races/{race}/activate", headers=admin).status_code == 200
+    with s["engine"].begin() as db:
+        db.execute(text("UPDATE races SET actual_release_at=now()-interval '30 minutes' WHERE id=:id"),
+                   {"id": race})
+        db.execute(text("UPDATE race_entries SET distance_meters=30000 WHERE id=:id"), {"id": entry})
+    simulated = c.post("/clocking/rfid/simulate", headers=admin, json={
+        "race_id": race, "device_id": str(s["device"]), "rfid_uid": f"RFID-{s['ring']}",
+        "idempotency_key": str(uuid4())})
+    assert simulated.status_code == 202, simulated.text
+    admin_view = c.get(f"/races/{race}/live", headers=admin).json()
+    assert [e["capture_mode"] for e in admin_view["entries"]] == ["simulated"]
+    member_view = c.get(f"/member/races/{race}/standings", headers=s["headers"](s["member"]))
+    assert member_view.status_code == 200, member_view.text
+    assert member_view.json()["entries"] == []
+    assert member_view.json()["arrived_entries"] == 0

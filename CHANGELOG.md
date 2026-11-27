@@ -1,0 +1,102 @@
+# Changelog
+
+All notable changes to the Pigeon Racing Clocking System are recorded here.
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+Dates use Asia/Manila. Component versions: API `0.2.0`, mobile `0.2.0+2`,
+gateway `0.1.0`. Official finalization remains disabled in every release.
+
+## [Unreleased]
+
+Branch `feature/race-day-reliability`: phase 1 (race-day reliability) of the
+improvement plan. These fix findings from the
+[architecture report](docs/codebase-architecture-report-2026-11-28.md).
+
+### Added
+- **Session refresh.** `POST /auth/refresh` re-issues a 30-minute token without a
+  password, capped at 12 hours from the original sign-in. Tokens carry a new
+  `auth_time` claim. Tokens issued before this release still work until they
+  expire, but cannot be refreshed. Password changes still revoke every session.
+- Admin dashboard, member page and guest scan page renew their token five
+  minutes before expiry. Administrators are no longer signed out every 30
+  minutes during a live race. Network failures retry until the token expires.
+- **Application log.** The backend writes `backend/logs/app.log` (rotating,
+  5 MB × 5 files) and stdout. It logs startup, one line per request (method,
+  path, status, duration) and unhandled errors. Query strings, headers, bodies,
+  tokens and client IPs are never logged. Configure with `LOG_FILE` (empty
+  disables the file) and `LOG_LEVEL`.
+- Gateway `FrameError` for unreadable or non-matching scans, plus a discarded-scan
+  counter on `ReaderStatus`.
+
+### Changed
+- **The gateway keeps running after a bad scan.** Unreadable frames (wrong
+  profile, oversized, non-ASCII, HID decode errors) are discarded and capture
+  continues. Five consecutive discards report the reader as `error` in
+  heartbeats. Configuration errors still stop the gateway.
+- **`offline_buffered` is now accurate.** It was always `true`. The gateway and
+  phone now set it only when there has been no acknowledged server contact
+  (heartbeat or delivery) in the last 90 seconds. The ESP32 sets it when Wi-Fi
+  is down or the last delivery went unconfirmed. The value is decided at capture,
+  so retried payloads stay identical.
+- Messenger webhook: a reused message ID or an event already attributed to
+  another channel is counted as `ignored`. Previously it returned 409, which
+  made Meta resend the whole batch.
+- Member standings (`GET /member/races/{id}/standings`) exclude simulated
+  evidence **before** ranking, so test scans cannot displace or renumber real
+  arrivals. The admin live view is unchanged.
+- Render start command documentation now includes
+  `--proxy-headers --forwarded-allow-ips='*'`, so rate limits apply per visitor
+  instead of per proxy. **The live Render setting must be updated manually.**
+
+### Verification
+- Backend: 161 tests passed against PostgreSQL 16 (migrations applied with
+  `scripts/run_migrations.py`).
+- Gateway: 78 passed. Flutter RFID queue: 20 passed.
+- ESP32 firmware was not compiled locally (no PlatformIO); the CI firmware job
+  covers it.
+
+## 2026-11-17 — Web frontend finalization and Flight Deck
+### Added
+- Flight Deck live race command center: race banner, five KPIs, progress and
+  arrival rate, 70/30 standings and activity feed, pending-review panel.
+- Self-hosted Feather icons, shared workspace navigation, show-password option.
+### Changed
+- Responsive member directory cards, guest QR page ordering and operation shortcuts.
+
+## 2026-11-16 — Owner reader enrollment and mobile clocking pilot
+### Added
+- Migration 016: one-use, owner-bound reader enrollment invitations.
+- Flutter owner reader setup, focused keyboard capture, durable SQLite queue,
+  replay-safe sync and heartbeat.
+### Changed
+- Flutter CI pinned to SDK 3.47.9.
+
+## 2026-11-14 — Reliability, session security and operations
+### Added
+- Migration 013: shared PostgreSQL rate limits. Migration 014: reader heartbeat
+  monitoring. Migration 015: password change revokes older sessions.
+- Race operations tab: pigeon/ring setup, race lifecycle, private QR labels,
+  evidence review, physical guest verification. Guest durable receipt recovery.
+
+## 2026-11-05 — RFID simulator interface
+### Added
+- Admin-only simulated RFID arrival panel with race-scoped reader and ring choices.
+
+## 2026-11-03 to 2026-11-04 — Flutter phase 1
+### Added
+- Flutter sign-in, secure session storage, club dashboard, Android CI build,
+  isolated web preview with Cloudflare Pages PR deployments.
+### Changed
+- Gateway rejects blank ring identifiers and empty optional evidence.
+
+## 2026-10-31 — Clubs, dashboard and gateway foundation
+### Added
+- Single-club administration with scoped assets and race administration
+  (migration 008).
+- Same-origin administration dashboard and member workflows.
+- Hardware-independent Python RFID gateway with durable offline evidence.
+- Physical guest arrival verification. Physically rejected arrivals are excluded.
+
+## 2026-10-30 — Initial prototype
+### Added
+- Secure project setup, FastAPI backend prototype, flight distance and speed
+  calculations, initial PostgreSQL schema.

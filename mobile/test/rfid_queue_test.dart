@@ -71,6 +71,36 @@ void main() {
     await db.close();
   });
 
+  test('offline flag follows recent acknowledged contact for the same binding',
+      () async {
+    final b = binding();
+    Future<bool> flag() async {
+      final id = await queue.captureSimulation(b, 'TAG1', observedAt: time);
+      final row = (await queue.due(b, time.millisecondsSinceEpoch))
+          .firstWhere((r) => r.messageId == id);
+      return jsonDecode(row.payload)['offline_buffered'] as bool;
+    }
+
+    expect(await flag(), true);
+    queue.recordContact(binding(reader: alternate));
+    expect(await flag(), true);
+    queue.recordContact(b);
+    expect(await flag(), false);
+    queue.recordContact(b,
+        at: DateTime.now().subtract(const Duration(seconds: 91)));
+    expect(await flag(), true);
+  });
+
+  test('acknowledged delivery records contact', () async {
+    final b = binding();
+    await queue.captureSimulation(b, 'TAG1', observedAt: time);
+    final sync = DeviceSync(queue, MockClient((_) async => ack()));
+    expect(queue.recentlyConnected(b), false);
+    final result = await sync.synchronize(b, 'device-token', now: time);
+    expect(result.received, 1);
+    expect(queue.recentlyConnected(b), true);
+  });
+
   test('owner, origin, device and race each isolate retained evidence',
       () async {
     await queue.captureSimulation(binding(), '00001234');

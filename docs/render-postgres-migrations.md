@@ -10,8 +10,14 @@ Once the database is backed up and confirmed to be new/empty, set the Render
 **Start Command** to:
 
 ```sh
-python scripts/run_migrations.py && uvicorn app.main:app --host 0.0.0.0 --port $PORT
+python scripts/run_migrations.py && uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips='*'
 ```
+
+`--forwarded-allow-ips='*'` lets the API read the real visitor address from
+Render's `X-Forwarded-For` header. Without it every request appears to come
+from Render's proxy, so all visitors share one login and scan rate-limit
+budget. Only use `'*'` where the platform proxy is the sole way to reach the
+service (true for Render web services); never on a directly exposed server.
 
 Keep the Build Command as `pip install -r requirements.txt`. This will trigger
 a redeployment. Watch the Render logs for `Applied: 001_schema.sql` through

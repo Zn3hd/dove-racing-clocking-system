@@ -3,7 +3,8 @@ from pydantic import BaseModel, Field
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import text
 from sqlalchemy.orm import Session
-from ..auth import current_user, issue_token, verify_password, hash_password
+from datetime import datetime, timezone
+from ..auth import current_user, issue_session, refreshable_auth_time, verify_password, hash_password
 from ..database import get_db
 from ..rate_limits import consume, login_ip
 
@@ -21,7 +22,20 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)):
     # Avoid revealing whether an email address exists.
     if not row or row["status"] != "active" or not verify_password(payload.password, row["password_hash"]):
         raise HTTPException(401, "Invalid email or password")
-    return {"access_token": issue_token(row["id"], row["session_version"]), "token_type": "bearer", "expires_in": 1800}
+    return issue_session(row["id"], row["session_version"])
+
+
+@router.post("/refresh")
+def refresh(user: dict = Depends(current_user)):
+    """Re-issue a short-lived token without extending the 12-hour sign-in limit.
+
+    current_user has already rejected expired, revoked (session version) and
+    inactive accounts, so only the absolute session age is checked here.
+    """
+    consume('token_refresh_account', user['id'], 30)
+    started = refreshable_auth_time(user.get("token_auth_time"), datetime.now(timezone.utc))
+    return issue_session(user["id"], user["session_version"], started)
+
 
 @router.get("/me")
 def me(user: dict = Depends(current_user)):
