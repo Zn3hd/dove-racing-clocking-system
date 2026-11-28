@@ -88,3 +88,11 @@
 - a37d534 Verify notification separation in Flight Deck layout
 - bae89f0 Build Flight Deck live race command center
 - f6ad4f6 Polish responsive web frontend and QR arrival workflow
+
+## 2026-11-29 (Asia/Manila)
+
+- 3c9cc74 Refresh the web interface with the Refined Flight Deck design
+- a359fbb Test dashboard session renewal and member exclusion of simulated scans
+- b96d6e2 Fix scan findings: proxy-aware rate limits and secure storage v10
+- 786a8b4 Add weekly maintenance skills and withdraw spoofable proxy advice
+- 80abb30 Ignore PlatformIO compile database and record firmware build
