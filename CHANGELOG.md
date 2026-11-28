@@ -51,8 +51,13 @@ improvement plan. These fix findings from the
 - Backend: 161 tests passed against PostgreSQL 16 (migrations applied with
   `scripts/run_migrations.py`).
 - Gateway: 78 passed. Flutter RFID queue: 20 passed.
-- ESP32 firmware was not compiled locally (no PlatformIO); the CI firmware job
-  covers it.
+- ESP32 firmware builds with PlatformIO 6.2.0 (`esp32dev`): RAM 14.3%,
+  flash 73.4%.
+
+### Fixed
+- `compile_commands.json` (the PlatformIO IntelliSense database) is now
+  git-ignored. VS Code configs point to its PlatformIO 6 location,
+  `firmware/esp32/compile_commands.json`.
 
 ## 2026-11-17 — Web frontend finalization and Flight Deck
 ### Added

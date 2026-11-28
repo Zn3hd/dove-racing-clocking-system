@@ -12,6 +12,8 @@ secrets/
 # Python
 .venv/
 .pio/
+# PlatformIO IntelliSense database (pio run -t compiledb); machine-specific paths
+compile_commands.json
 firmware/esp32/data/
 __pycache__/
 *.py[cod]
