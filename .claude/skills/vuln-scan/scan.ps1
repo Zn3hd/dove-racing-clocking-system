@@ -70,8 +70,9 @@ $rules = [ordered]@{
     'db-url-password'  = 'postgres(ql)?(\+psycopg)?://[^:\s/@]+:[^@\s]{6,}@'
     'assigned-secret'  = '(?i)(password|passwd|secret|token|api[_-]?key)["'']?\s*[:=]\s*["''][^"''\s]{16,}["'']'
 }
-# Vendored third-party code; scanned upstream.
-$excludedPaths = @('backend/dashboard/vendor/')
+# Vendored third-party code (scanned upstream), and this scanner, whose rule
+# definitions above would otherwise match themselves.
+$excludedPaths = @('backend/dashboard/vendor/', '.claude/skills/vuln-scan/scan.ps1')
 
 function Get-Masked([string]$Value) {
     if ($Value.Length -le 8) { return ('*' * $Value.Length) }

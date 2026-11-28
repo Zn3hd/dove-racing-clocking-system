@@ -13,17 +13,30 @@ Once the database is backed up and confirmed to be new/empty, set the Render
 python scripts/run_migrations.py && uvicorn app.main:app --host 0.0.0.0 --port $PORT
 ```
 
-**Known limitation: per-IP rate limits behind Render's proxy.** Uvicorn only
-trusts `X-Forwarded-For` from `127.0.0.1` by default, so on Render every request
-appears to come from the proxy. All visitors then share one per-IP budget for
-login, QR scans and device uploads. Per-account limits still apply individually.
+## Per-visitor rate limits behind Render's proxy
 
-Do **not** "fix" this with `--forwarded-allow-ips='*'`. With that setting uvicorn
-uses the *leftmost* `X-Forwarded-For` entry, which the client controls, so an
-attacker can fake a new address on every request and bypass the per-IP limits.
-The safe fix is pending: either confirm Render's proxy address range and trust
-only that, or read the address Render's proxy appended (the rightmost entry) in
-`app/rate_limits.py`, with a test for spoofed headers.
+On Render every request reaches the API through Render's proxy, so without
+configuration all visitors share one per-IP budget for login, QR scans and
+device uploads (per-account limits still apply individually). Set this
+environment variable on the Render web service:
+
+```text
+TRUSTED_PROXY_HOPS=1
+```
+
+The API then keys per-IP limits on the address Render's proxy *appended* to
+`X-Forwarded-For` (the rightmost entry). Entries to its left come from the
+client and are never used, so a forged header cannot bypass the limits.
+
+- `0` (default): ignore `X-Forwarded-For`; use the direct peer address.
+- `1`: one proxy you trust, the correct starting value for Render.
+- Only raise it if you add another proxy you control (for example your own CDN
+  in front of Render). If the value is **higher** than the real number of proxies,
+  clients can choose their own address again. If it is lower, limits fall back to
+  per-proxy buckets, which is safe but coarse.
+
+Do **not** use uvicorn's `--forwarded-allow-ips='*'`: uvicorn then trusts the
+*leftmost* entry, which the client controls.
 
 Keep the Build Command as `pip install -r requirements.txt`. This will trigger
 a redeployment. Watch the Render logs for `Applied: 001_schema.sql` through

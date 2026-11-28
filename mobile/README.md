@@ -43,3 +43,14 @@ The API client validates `API_BASE_URL` as an HTTPS origin (HTTP is allowed only
 - Render free tier may sleep; not suitable for official race timing.
 - Never screenshot passwords, bearer tokens, or Swagger curl examples.
 - Android/device acceptance tests are still required; local analysis and unit tests passed as recorded above.
+
+## Secure storage upgrade path (important)
+
+`flutter_secure_storage` is pinned to `^10.3.1`. Version 10 automatically migrates
+data saved by 9.x (the saved login and enrolled reader credentials) to its new
+Android ciphers the first time the app opens. **Version 11 cannot read 9.x data.**
+Only upgrade to `^11` after every test phone has opened a build made with v10;
+otherwise owners must sign in again and get a new reader enrollment invitation.
+
+`tool/build_android.ps1` builds in the system temp folder and deletes it afterwards.
+Use `-OutputPath` to avoid overwriting `dist/android/pigeon-racing-debug-arm64.apk`.

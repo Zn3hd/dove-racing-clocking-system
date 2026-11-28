@@ -61,10 +61,28 @@ improvement plan. These fix findings from the
   `--forwarded-allow-ips='*'`. That was withdrawn because it lets clients spoof
   their address (found by the first weekly security scan). **Do not apply it.**
 
+### Security
+- **Per-visitor rate limits behind proxies.** The new `TRUSTED_PROXY_HOPS` setting
+  (default `0`; use `1` on Render) keys per-IP limits on the address appended by
+  your own proxy, the rightmost `X-Forwarded-For` entry. Client-supplied entries are
+  never used, invalid values fail closed with 503, and a database test checks that
+  forged headers cannot escape the login budget.
+- `flutter_secure_storage` 9.2.4 → 10.3.4. This removes the discontinued `js` and
+  `flutter_secure_storage_macos` packages and migrates stored data to AES-GCM/OAEP on
+  first launch. **Do not upgrade to v11** until test phones have run a v10 build:
+  v11 cannot read 9.x data (see `mobile/README.md`).
+- Local backend venv: pip upgraded 25.0.1 → 26.3 (6 advisories). This is a dev tool
+  only and does not affect deployment.
+
+### Changed (tooling)
+- `mobile/tool/build_android.ps1` builds in the system temp folder and cleans up
+  afterwards. It previously left a `.pytest-tmp-android-*` folder in the repository
+  on every build. It has a new `-OutputPath` option.
+
 ### Verification
-- Backend: 161 tests passed against PostgreSQL 16 (migrations applied with
+- Backend: 175 tests passed against PostgreSQL 16 (migrations applied with
   `scripts/run_migrations.py`).
-- Gateway: 78 passed. Flutter RFID queue: 20 passed.
+- Gateway: 78 passed. Flutter: analyzer clean, 60 tests passed, ARM64 debug APK builds.
 - ESP32 firmware builds with PlatformIO 6.2.0 (`esp32dev`): RAM 14.3%,
   flash 73.4%.
 
