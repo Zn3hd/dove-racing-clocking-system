@@ -476,7 +476,7 @@ function renderLive(data) {
   $("#race-arrived-percent").textContent = percentage.toFixed(1) + "% of registered pigeons";
   const observed = data.entries.filter(row => row.capture_mode !== "simulated" && row.rank !== null).map(row => Number(row.display_speed)).filter(Number.isFinite);
   $("#race-top-speed").textContent = observed.length ? Math.max(...observed).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2}) : "—";
-  $("#race-speed-unit").textContent = (data.speed_unit || "m/min") + " · observed, provisional";
+  $("#race-speed-unit").textContent = (data.speed_unit || "m/min");
   $("#race-participants").textContent = data.active_participants == null ? "—" : String(data.active_participants);
   renderInsights(data);
   $("#validation-summary").textContent = `${data.suspicious_events} flagged · ${data.repeat_scans} repeat scans · ${data.simulated_events} simulated · Maximum ${data.maximum_speed_mpm} m/min`;
@@ -506,7 +506,7 @@ function renderLive(data) {
   for (const row of data.entries) {
     const tr = element("tr", row.capture_mode === "simulated" ? "simulated-row" : "");
     const rank = element("td");
-    rank.append(element("span", "person-name", row.rank === null ? (row.qualifying_status === "below_minimum" ? "Below minimum" : "Unranked") : `${row.capture_mode === "simulated" ? "Test " : ""}#${row.rank}`),
+    rank.append(element("span", "person-name", row.rank === null ? (row.qualifying_status === "below_minimum" ? "Too slow to rank" : "Unranked") : `${row.capture_mode === "simulated" ? "Test " : ""}#${row.rank}`),
       element("span", "person-email", row.leaderboard));
     const bird = element("td");
     bird.append(element("span", "person-name", row.official_ring_number), element("span", "person-email", row.owner_name));
@@ -515,11 +515,11 @@ function renderLive(data) {
       element("span", "person-email", new Date(row.arrival_at).toLocaleTimeString("en-PH", {timeZone:"Asia/Manila",hour12:false}) + " PHT"));
     arrival.title = new Date(row.arrival_at).toLocaleString("en-PH", {timeZone:"Asia/Manila"}) + " PHT";
     const evidence = element("td");
-    const capture = row.capture_mode === "simulated" ? "Simulated" : row.capture_mode === "automatic" ? "Auto (declared)" : row.capture_mode === "operator" ? "Operator scan" : row.capture_mode === "manual" ? "Manual" : "Unknown capture";
+    const capture = row.capture_mode === "simulated" ? "Simulated" : row.capture_mode === "automatic" ? "Auto reader" : row.capture_mode === "operator" ? "Operator scan" : row.capture_mode === "manual" ? "Manual" : "Unknown capture";
     const badges = element("div", "evidence-labels");
     badges.append(element("span", `evidence-badge ${row.capture_mode === "simulated" ? "evidence-simulated" : "evidence-provisional"}`, capture),
-      element("span", `evidence-badge ${row.reviewed ? "evidence-reviewed" : "evidence-pending"}`, row.reviewed ? "Reviewed" : "Unreviewed"));
-    evidence.append(badges, element("span", "person-email", `${row.clocking_method} · ${row.offline_buffered ? "Buffered · " : ""}server receipt time`));
+      element("span", `evidence-badge ${row.reviewed ? "evidence-reviewed" : "evidence-pending"}`, row.reviewed ? "Reviewed" : "Needs review"));
+    evidence.append(badges, element("span", "person-email", `${row.clocking_method}${row.offline_buffered ? ", uploaded after reconnect" : ""}`));
     tr.append(rank, bird, arrival, element("td", "", `${(row.distance_meters / 1000).toFixed(3)} km`),
       element("td", "", `${row.display_speed.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${data.speed_unit}`), evidence);
     tr.setAttribute("role", "row");

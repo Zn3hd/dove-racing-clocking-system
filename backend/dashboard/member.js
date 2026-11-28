@@ -63,7 +63,7 @@ function leaderboardRow(e, position, unit, ranked = false) {
   identity.append(element("strong", e.official_ring_number), element("small", new Date(e.arrival_at).toLocaleString()));
   const speed = element("span", undefined, "leader-speed");
   speed.append(element("strong", Number(e.display_speed).toFixed(2)), element("small", unit));
-  const evidence = element("span", e.capture_mode === "simulated" ? "Simulated" : e.capture_mode === "automatic" ? "Automatic (declared)" : e.capture_mode || "Unknown capture", "member-evidence " + (e.capture_mode === "simulated" ? "is-simulated" : ""));
+  const evidence = element("span", e.capture_mode === "simulated" ? "Simulated" : e.capture_mode === "automatic" ? "Auto reader" : e.capture_mode || "Unknown capture", "member-evidence " + (e.capture_mode === "simulated" ? "is-simulated" : ""));
   identity.append(evidence);
   const arrow = element("span", "Details", "leader-chevron");
   arrow.setAttribute("aria-hidden", "true");
@@ -75,7 +75,7 @@ function leaderboardRow(e, position, unit, ranked = false) {
     ["Distance", Number(e.distance_meters).toFixed(0) + " m"],
     ["Capture", e.capture_mode === "simulated" ? "SIMULATED — TEST ONLY" : e.capture_mode],
     ["Qualification", e.qualifying_status || "Pending review"],
-    ["Result", "NOT OFFICIAL"]
+    ["Result", "Not official yet"]
   ];
   if (ranked) fields.unshift(["Leaderboard", e.leaderboard]);
   for (const [label, value] of fields) {
@@ -93,8 +93,8 @@ function leaderboardRow(e, position, unit, ranked = false) {
 function drawStandings(data) {
   $("member-race-name").textContent = data.race_name || "Selected race";
   $("member-race-release").textContent = data.release_at
-    ? "Released " + new Date(data.release_at).toLocaleString() + " · provisional results"
-    : "Not released · provisional results";
+    ? "Released " + new Date(data.release_at).toLocaleString() + ""
+    : "Not released yet";
   $("member-arrived").textContent = String(data.arrived_entries);
   $("member-transit").textContent = String(Math.max(0, data.registered_entries - data.arrived_entries));
   $("member-arrived-pct").textContent = data.registered_entries
@@ -102,7 +102,7 @@ function drawStandings(data) {
   $("member-participants").textContent = data.active_participants == null ? "—" : String(data.active_participants);
   const speeds = data.entries.map(e => Number(e.display_speed)).filter(Number.isFinite);
   $("member-top-speed").textContent = speeds.length ? Math.max(...speeds).toLocaleString(undefined,{maximumFractionDigits:2}) : "—";
-  $("member-speed-unit").textContent = (data.speed_unit || "m/min") + " · observed, provisional";
+  $("member-speed-unit").textContent = (data.speed_unit || "m/min");
   const arrivals = [...data.entries].sort((a,b) => a.arrival_order - b.arrival_order);
   const unit = data.speed_unit || "m/min";
   const ranked = [...data.entries].filter(e => e.rank != null).sort((a,b) =>
@@ -114,8 +114,8 @@ function drawStandings(data) {
     leaderboardRow(e, e.rank, unit, true)) :
     [element("p", "No qualifying speed rankings yet. Below-minimum arrivals remain visible in arrival order.", "muted empty-board")]));
   $("standings-status").textContent = data.possibly_truncated ?
-    "Limited provisional preview · NOT OFFICIAL" :
-    "Updated provisional results · " + data.arrived_entries + " arrivals · NOT OFFICIAL";
+    "Showing the first 1,000 arrivals" :
+    data.arrived_entries + (data.arrived_entries === 1 ? " arrival so far" : " arrivals so far");
   $("leader-arrived").textContent = data.arrived_entries;
   $("leader-qualified").textContent = ranked.length;
   $("leader-fastest").textContent = arrivals.length ? Math.max(...arrivals.map(e => Number(e.display_speed))).toFixed(2) : "—";

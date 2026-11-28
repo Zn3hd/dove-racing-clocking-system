@@ -2,7 +2,7 @@
 (() => {
   const host = document.getElementById('operations-view');
   host.innerHTML = `
-    <div class="page-heading"><div><p class="eyebrow">PREPARE · RELEASE · REVIEW</p><h1>Race operations</h1><p class="muted">Manage registration and provisional evidence. Official finalization stays disabled.</p></div><button id="ops-refresh" class="outline" type="button">Refresh</button></div>
+    <div class="page-heading"><div><h1>Race operations</h1><p class="muted">Manage registration and provisional evidence. Official finalization stays disabled.</p></div><button id="ops-refresh" class="outline" type="button">Refresh</button></div>
     <nav class="operations-nav" aria-label="Race operation shortcuts"><a href="#ops-registration">Race &amp; entries</a><a href="#ops-pigeon-panel">Pigeons</a><a href="#ops-race-panel">New race</a><a href="#ops-evidence">Review arrivals</a><a href="#reader-setup">Readers</a></nav>
     <div class="operations-grid">
       <section class="operation-card" id="ops-pigeon-panel"><h2>Register a pigeon</h2><form id="ops-pigeon"><label>Verified loft<select name="loft_id" required></select></label><label>Official ring number<input name="official_ring_number" required maxlength="100"></label><label>Pigeon name (optional)<input name="name" maxlength="200"></label><button class="primary" type="submit">Register pigeon</button></form>
