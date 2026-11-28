@@ -136,7 +136,7 @@ def test_reader_queue_restart_retry_and_browser_arrival(live_server, mode):
                 admin.locator('#live-nav').click()
                 expect(admin.locator('#live-rows')).to_contain_text('RFID-AUDIT-' + mode)
                 expect(admin.locator('#live-arrived')).to_have_text('1')
-                expected_label = {'operator': 'Operator scan', 'automatic': 'Auto (declared)', 'simulated': 'Simulated'}[mode]
+                expected_label = {'operator': 'Operator scan', 'automatic': 'Auto reader', 'simulated': 'Simulated'}[mode]
                 expect(admin.locator('#live-rows')).to_contain_text(expected_label)
                 notice_box = admin.locator('#notice').bounding_box()
                 account_box = admin.locator('.topbar').bounding_box()

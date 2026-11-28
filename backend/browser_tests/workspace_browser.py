@@ -35,8 +35,8 @@ def test_admin_layout_navigation_and_evidence(page, preview, width, height):
     expect(page.locator('#live-rows tr')).to_have_count(7)
     expect(page.locator('.simulated-row')).to_contain_text('Test #6')
     expect(page.locator('.simulated-row')).to_contain_text('Simulated')
-    expect(page.locator('.simulated-row')).to_contain_text('Unreviewed')
-    expect(page.locator('#live-rows')).to_contain_text('Below minimum')
+    expect(page.locator('.simulated-row')).to_contain_text('Needs review')
+    expect(page.locator('#live-rows')).to_contain_text('Too slow to rank')
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), 'Page overflows viewport'
     if width <= 390:
         speed_cell = page.locator('#live-rows tr').first.locator('[data-label="Speed"]')
@@ -44,7 +44,7 @@ def test_admin_layout_navigation_and_evidence(page, preview, width, height):
         for cell in (speed_cell, evidence_cell):
             box = cell.bounding_box()
             assert box and box['x'] >= 0 and box['x'] + box['width'] <= width
-        expect(page.get_by_role('cell').filter(has_text='Auto (declared)').first).to_be_visible()
+        expect(page.get_by_role('cell').filter(has_text='Auto reader').first).to_be_visible()
     page.evaluate("renderLive({...insightSnapshot, race_name: 'LongRaceName'.repeat(30)})")
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
     page.evaluate('window.scrollTo(0, document.body.scrollHeight)')

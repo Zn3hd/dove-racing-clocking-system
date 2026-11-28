@@ -5,10 +5,21 @@
     timeZone: 'Asia/Manila', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false
   }) + ' PHT' : '—';
   let freshAt = 0;
+  let releasedAt = 0, raceOpen = false, lastArrivalAt = 0;
+  // Elapsed flight time since release, from the server's release timestamp.
+  const elapsed = ms => { const total = Math.max(0, Math.floor(ms / 1000));
+    return [Math.floor(total / 3600), Math.floor(total / 60) % 60, total % 60].map(n => String(n).padStart(2, '0')).join(':'); };
+  function tickClock() {
+    if (!releasedAt) { put('race-elapsed', '--:--:--'); put('race-elapsed-label', 'Waiting for release'); return; }
+    if (raceOpen) { put('race-elapsed', elapsed(Date.now() - releasedAt)); put('race-elapsed-label', 'Since release'); return; }
+    // Closed races: the API has no close time, so show the last eligible arrival's flight time.
+    put('race-elapsed', lastArrivalAt ? elapsed(lastArrivalAt - releasedAt) : '--:--:--');
+    put('race-elapsed-label', lastArrivalAt ? 'Last arrival after release' : 'Race not active');
+  }
   const put = (id, value) => { get(id).textContent = value; };
   window.CommandCenter = {
     reset() {
-      freshAt = 0;
+      freshAt = 0; releasedAt = 0; raceOpen = false; lastArrivalAt = 0; tickClock();
       for (const id of ['command-pending', 'command-review-count']) put(id, '—');
       put('command-pending-flags', 'Review summary unavailable');
       put('command-last-arrival', 'No eligible arrivals yet');
@@ -25,6 +36,10 @@
     },
     update(data) {
       get('live-status').dataset.state = data.race_status;
+      releasedAt = data.release_at ? Date.parse(data.release_at) : 0;
+      raceOpen = data.race_status === 'active';
+      lastArrivalAt = data.last_eligible_arrival_at ? Date.parse(data.last_eligible_arrival_at) : 0;
+      tickClock();
       freshAt = Date.now(); get('live-updated').classList.remove('is-stale');
       put('live-updated', 'Connected · ' + time(data.updated_at));
       const fraction = data.registered_entries ? 100 * data.arrived_entries / data.registered_entries : 0;
@@ -64,6 +79,7 @@
     }
   };
   setInterval(() => {
+    if (raceOpen) tickClock();
     if (freshAt && !get('live-view').hidden && Date.now() - freshAt > 10000) window.CommandCenter.connection(false);
   }, 1000);
 })();

@@ -6,3 +6,8 @@ Camera frames are decoded locally; no CDN or image upload.
 Feather icons 4.29.2, MIT. Upstream: https://github.com/feathericons/feather/tree/v4.29.2
 Selected SVG files are copied unmodified from the tagged icons/ directory into feather/.
 Upstream LICENSE and SHA256.json are included. Icons are served locally with CSS masks; no runtime CDN or third-party requests.
+
+Archivo variable font (width and weight axes), SIL Open Font License 1.1.
+Upstream: https://github.com/Omnibus-Type/Archivo. Vendored from the npm package
+@fontsource-variable/archivo@5.2.8 (files/archivo-latin-wdth-normal.woff2, Latin subset).
+LICENSE and SHA256.json are in archivo/. Served locally; no font CDN is used.

@@ -183,9 +183,9 @@ button.with-icon::before,a.with-icon::before{margin:0}
 .role-links a.with-icon{gap:6px}
 .role-links a.with-icon::before{width:15px;height:15px;flex-basis:15px}
 .race-toolbar,.member-race-hero{border-top:3px solid #8e7ac7}
-.race-kpis,.member-race-kpis{background:linear-gradient(160deg,#eeebfa,#f4f1fd)!important}
+
 .page-heading .eyebrow,.member-heading .eyebrow{color:#365f9c;font-weight:750;letter-spacing:1.7px}
-.sidebar .brand-mark,.member-brand-icon{background:linear-gradient(145deg,#a17bea,#754fca);box-shadow:0 3px 12px #080f2433}
+
 #live-view .standings-panel .directory-header,.leaderboard-panel .section-title{padding-bottom:18px;border-bottom:1px solid #e7edf6;margin-bottom:16px}
 #live-view .standings-panel th{font-size:11px;letter-spacing:.05em}
 .role-links a[aria-current=page]{box-shadow:inset 0 0 0 1px #cbdaf4}

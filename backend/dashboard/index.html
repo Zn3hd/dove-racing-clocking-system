@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="/dashboard/workspace.css">
   <link rel="stylesheet" href="/dashboard/interface.css">
   <link rel="stylesheet" href="/dashboard/command-center.css">
+  <link rel="stylesheet" href="/dashboard/theme.css">
   <script src="/dashboard/interface.js" defer></script>
   <script src="/dashboard/app.js" defer></script>
   <script src="/dashboard/command-center.js" defer></script>
@@ -21,13 +22,13 @@
   <section id="login-screen" class="login-layout">
     <a class="skip-link" href="#login-form">Skip to sign in</a>
     <div class="login-story">
-      <a class="brand" href="/dashboard/"><span class="brand-mark" aria-hidden="true">P</span><span>PIGEON RACING<small>CLOCKING SYSTEM</small></span></a>
-      <div class="story-copy"><p class="eyebrow">FROM THE LOFT TO THE FINISH</p><h1>A clear view<br> of your club.</h1><p>Your members, your community, and the foundation for every race. Manage it all from one place.</p></div>
-      <div class="flight-art" aria-hidden="true"><span class="orbit orbit-one"></span><span class="orbit orbit-two"></span><span class="bird">↗</span><span class="flight-label">READY FOR THE NEXT RELEASE</span></div>
+      <a class="brand" href="/dashboard/"><span class="brand-mark" aria-hidden="true">P</span><span>Pigeon Racing<small>Clocking system</small></span></a>
+      <div class="story-copy"><h1>A clear view<br> of your club.</h1><p>Your members, your community, and the foundation for every race. Manage it all from one place.</p></div>
+      <div class="flight-art" aria-hidden="true"><span class="orbit orbit-one"></span><span class="orbit orbit-two"></span><span class="bird">↗</span></div>
       <p class="story-foot">Pigeon Racing Clocking System <span>Administrator workspace</span></p>
     </div>
     <main class="login-panel">
-      <div class="login-card"><span class="pill">CLUB WORKSPACE</span><h2>Welcome back.</h2><p class="muted">Sign in with your chairman or president account.</p>
+      <div class="login-card"><span class="pill">Administrator</span><h2>Welcome back.</h2><p class="muted">Sign in with your chairman or president account.</p>
         <form method="post" action="/dashboard/" id="login-form">
           <label>Email address<input name="email" type="email" autocomplete="username" required placeholder="you@yourclub.com"></label>
           <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
@@ -43,8 +44,8 @@
   <div id="workspace" class="workspace" hidden>
     <a class="skip-link" href="#workspace-content">Skip to content</a>
     <aside class="sidebar">
-      <a class="brand" href="/dashboard/"><span class="brand-mark" aria-hidden="true">P</span><span>PIGEON RACING<small>CLOCKING SYSTEM</small></span></a>
-      <div class="club-label"><span class="eyebrow">YOUR CLUB</span><strong id="sidebar-club">Club workspace</strong></div>
+      <a class="brand" href="/dashboard/"><span class="brand-mark" aria-hidden="true">P</span><span>Pigeon Racing<small>Clocking system</small></span></a>
+      <div class="club-label"><span class="eyebrow">Club</span><strong id="sidebar-club">Club workspace</strong></div>
       <nav aria-label="Workspace"><button id="members-nav" class="nav-item selected" type="button" aria-current="page">Members</button><button id="operations-nav" class="nav-item" type="button">Race operations</button><button id="live-nav" class="nav-item" type="button">Live race</button></nav>
       <div class="sidebar-bottom"><p class="pilot-label"><span></span> Development pilot</p><p>Race timing and official results are still under development.</p><a href="/docs" target="_blank" rel="noopener">API documentation ↗</a></div>
     </aside>
@@ -54,7 +55,7 @@
         <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
         <section id="operations-view" hidden aria-label="Race operations"></section>
         <div id="members-view">
-        <section class="page-heading"><div><p class="eyebrow">YOUR RACING COMMUNITY</p><h1>Club members</h1><p class="muted" id="club-description">Manage the people behind every flight.</p></div><button id="add-member-button" class="primary" type="button" disabled>Add member</button></section>
+        <section class="page-heading"><div><h1>Club members</h1><p class="muted" id="club-description">Manage the people behind every flight.</p></div><button id="add-member-button" class="primary" type="button" disabled>Add member</button></section>
         <section id="club-setup" class="setup-card" hidden><div class="setup-symbol" aria-hidden="true">↗</div><div><h2>Give your club a home.</h2><p>No club is assigned to this administrator. Create the first club to get started, or contact its administrator if one already exists.</p><button id="create-club-button" class="primary" type="button">Create racing club</button></div></section>
         <section class="stats" aria-label="Club statistics"><article><span>All participants</span><strong id="stat-total">—</strong><small>Members and guests</small></article><article><span>Active members</span><strong id="stat-members">—</strong><small>Registered club members</small></article><article><span>Active guests</span><strong id="stat-guests">—</strong><small>Guest participants</small></article></section>
         <section class="members-card" aria-labelledby="directory-heading"><div class="directory-header"><div><h2 id="directory-heading">Member directory <span id="directory-count" class="count">0</span></h2><p class="muted">Keep your club's contact details up to date.</p></div><button id="assign-button" class="outline small" type="button" disabled>Link existing account</button></div>
@@ -66,7 +67,8 @@
         </div>
         <section id="live-view" hidden aria-labelledby="live-heading">
           <header class="command-hero">
-            <div class="command-title"><p class="eyebrow">RACE COMMAND CENTER</p><div class="command-title-line"><h1 id="live-heading"><span id="race-hero-title">Select a race</span></h1><span id="live-status" class="command-status">—</span></div><p id="race-hero-subtitle" class="muted">Waiting for race details</p></div>
+            <div class="command-title"><div class="command-title-line"><h1 id="live-heading"><span id="race-hero-title">Select a race</span></h1><span id="live-status" class="command-status">—</span></div><p id="race-hero-subtitle" class="muted">Waiting for race details</p></div>
+            <div class="race-clock"><span id="race-elapsed">--:--:--</span><small id="race-elapsed-label">Waiting for release</small></div>
             <div class="command-selector live-controls"><label>Selected race<select id="live-race"><option value="">Select a race</option></select></label><button id="reload-races" class="outline" type="button">Reload races</button></div>
             <div class="command-meta"><span id="live-updated">Not synchronized</span><span id="command-last-arrival">No eligible arrivals yet</span><span class="evidence-badge evidence-provisional">Provisional</span></div>
           </header>
@@ -86,7 +88,7 @@
               <details class="race-disclosure"><summary>Race details and top competitors</summary>
           <div class="race-insights">
             <section class="members-card race-insight-card" aria-labelledby="telemetry-heading">
-              <div class="directory-header"><div><p class="eyebrow">RACE INTELLIGENCE</p><h2 id="telemetry-heading">Race telemetry</h2><p class="muted">Current race data from the live feed · provisional</p></div></div>
+              <div class="directory-header"><div><h2 id="telemetry-heading">Race telemetry</h2><p class="muted">Current race data from the live feed · provisional</p></div></div>
               <dl class="race-telemetry">
                 <div><dt>Race</dt><dd id="telemetry-race">Select a race</dd></div>
                 <div><dt>Race status</dt><dd id="telemetry-status">—</dd></div>
@@ -98,7 +100,7 @@
               </dl>
             </section>
             <section class="members-card race-insight-card" aria-labelledby="loft-leaders-heading">
-              <div class="directory-header"><div><p class="eyebrow">PERFORMANCE</p><h2 id="loft-leaders-heading">Top competitors</h2><p class="muted">Provisional speeds · qualifying entries only</p></div>
+              <div class="directory-header"><div><h2 id="loft-leaders-heading">Top competitors</h2><p class="muted">Provisional speeds · qualifying entries only</p></div>
                 <label class="insight-filter">View<select id="insight-leader-mode"><option value="loft">Lofts</option><option value="pigeon">Pigeons</option><option value="owner">Owners</option></select></label></div>
               <p id="insight-loft-note" class="field-help">Loft averages group qualifying arrivals by their registered loft ID. Provisional, not official.</p>
               <ol id="insight-leaders" class="insight-leaders"><li>No qualifying results yet.</li></ol>
@@ -110,7 +112,7 @@
               </details>
               <p class="timing-note">Timing uses server receipt, including buffered uploads. Automatic capture is device-declared. Operator/manual scans require review. Simulated scans can appear in this provisional test preview; they are never official results.</p>
         </section>
-        <p class="workspace-foot">PIGEON RACING CLOCKING SYSTEM <span>Built around your club. Ready for the next flight.</span></p>
+        <p class="workspace-foot">Pigeon Racing Clocking System <span>Built around your club. Ready for the next flight.</span></p>
       </main>
     </div>
   </div>

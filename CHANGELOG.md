@@ -7,6 +7,27 @@ gateway `0.1.0`. Official finalization remains disabled in every release.
 
 ## [Unreleased]
 
+### Web interface refresh (branch `feature/modern-ui`)
+- **Refined Flight Deck design** across the admin dashboard, member page and guest
+  arrival page, built on one token layer (`backend/dashboard/theme.css`, loaded last)
+  for colour, type, surfaces and spacing.
+- **Archivo typeface**, self-hosted (SIL OFL, `vendor/archivo/`, checksum recorded).
+  Race numbers use its condensed width with tabular figures.
+- **Race clock:** the live view shows time elapsed since release. For closed races it
+  shows the last arrival's flight time.
+- **KPI rows** are a single strip with dividers instead of separate cards.
+- **Phone standings** are compact rows (rank, ring, speed, then time and evidence):
+  about 550 px for 7 birds instead of about 3,900 px.
+- **Sidebar** stays fixed and full height while long pages scroll.
+- **Plain-language labels:** "Auto (declared)" is now "Auto reader", "Unreviewed" is
+  "Needs review", "Below minimum" is "Too slow to rank". All-caps eyebrow labels and
+  repeated "provisional / not official" disclaimers are removed; each page keeps one
+  clear "Not official" marker. The member page heading is now "Race day".
+- Removed two retired purple-theme rules from `interface.css`, including an
+  `!important` background override.
+- Before/after screenshots: `docs/images/modern-ui-20261128/`.
+
+
 Branch `feature/race-day-reliability`: phase 1 (race-day reliability) of the
 improvement plan. These fix findings from the
 [architecture report](docs/codebase-architecture-report-2026-11-28.md).
