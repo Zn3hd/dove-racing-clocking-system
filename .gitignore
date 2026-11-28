@@ -39,6 +39,9 @@ gateway/config.local.json
 .vscode/
 .DS_Store
 
+# Weekly cleanup / push / vulnerability scan / review reports (may reference masked secrets)
+reports/
+
 # Application logs (backend/logs/app.log and rotations)
 *.log
 *.log.[0-9]*

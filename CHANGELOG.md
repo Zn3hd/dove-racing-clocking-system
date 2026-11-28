@@ -26,6 +26,19 @@ improvement plan. These fix findings from the
   disables the file) and `LOG_LEVEL`.
 - Gateway `FrameError` for unreadable or non-matching scans, plus a discarded-scan
   counter on `ReaderStatus`.
+- **Claude Code skills** in `.claude/skills/`:
+  - `/weekly-cleanup`: removes regenerable clutter and never touches a protected list.
+  - `/weekly-push`: pushes existing commits on feature branches after tests pass on a
+    clean checkout. It never commits, never force-pushes, and never pushes main/develop.
+  - `/vuln-scan`: runs pip-audit, Flutter dependency checks and a masked secret scan
+    (tracked files and history), then Claude triages the results and reviews the
+    week's changes for security issues.
+  - `/project-review`: a code review against this project's rules.
+- **Weekly scheduled maintenance**: `.claude/weekly/run-weekly.ps1` runs all four
+  steps and saves reports to `reports/weekly/<date>/` (git-ignored).
+  `register-weekly-task.ps1` creates the Windows task. Headless Claude gets
+  read-only tools only.
+- `backend/requirements-dev.txt` with `pip-audit==2.10.1` (dev only).
 
 ### Changed
 - **The gateway keeps running after a bad scan.** Unreadable frames (wrong
@@ -43,9 +56,10 @@ improvement plan. These fix findings from the
 - Member standings (`GET /member/races/{id}/standings`) exclude simulated
   evidence **before** ranking, so test scans cannot displace or renumber real
   arrivals. The admin live view is unchanged.
-- Render start command documentation now includes
-  `--proxy-headers --forwarded-allow-ips='*'`, so rate limits apply per visitor
-  instead of per proxy. **The live Render setting must be updated manually.**
+- Render documentation explains that per-IP rate limits are shared behind
+  Render's proxy. An earlier draft of this change recommended
+  `--forwarded-allow-ips='*'`. That was withdrawn because it lets clients spoof
+  their address (found by the first weekly security scan). **Do not apply it.**
 
 ### Verification
 - Backend: 161 tests passed against PostgreSQL 16 (migrations applied with

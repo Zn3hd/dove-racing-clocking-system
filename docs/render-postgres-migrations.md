@@ -10,14 +10,20 @@ Once the database is backed up and confirmed to be new/empty, set the Render
 **Start Command** to:
 
 ```sh
-python scripts/run_migrations.py && uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips='*'
+python scripts/run_migrations.py && uvicorn app.main:app --host 0.0.0.0 --port $PORT
 ```
 
-`--forwarded-allow-ips='*'` lets the API read the real visitor address from
-Render's `X-Forwarded-For` header. Without it every request appears to come
-from Render's proxy, so all visitors share one login and scan rate-limit
-budget. Only use `'*'` where the platform proxy is the sole way to reach the
-service (true for Render web services); never on a directly exposed server.
+**Known limitation: per-IP rate limits behind Render's proxy.** Uvicorn only
+trusts `X-Forwarded-For` from `127.0.0.1` by default, so on Render every request
+appears to come from the proxy. All visitors then share one per-IP budget for
+login, QR scans and device uploads. Per-account limits still apply individually.
+
+Do **not** "fix" this with `--forwarded-allow-ips='*'`. With that setting uvicorn
+uses the *leftmost* `X-Forwarded-For` entry, which the client controls, so an
+attacker can fake a new address on every request and bypass the per-IP limits.
+The safe fix is pending: either confirm Render's proxy address range and trust
+only that, or read the address Render's proxy appended (the rightmost entry) in
+`app/rate_limits.py`, with a test for spoofed headers.
 
 Keep the Build Command as `pip install -r requirements.txt`. This will trigger
 a redeployment. Watch the Render logs for `Applied: 001_schema.sql` through
