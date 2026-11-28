@@ -1,6 +1,7 @@
 """Shared PostgreSQL fixed-minute budgets. Raw IPs/emails are never stored."""
 import hashlib
 import hmac
+import ipaddress
 import os
 
 from fastapi import Depends, HTTPException, Request
@@ -39,13 +40,54 @@ def consume(scope, identity, default):
                             headers={'Retry-After': str(60-second % 60)})
 
 
+MAX_TRUSTED_PROXY_HOPS = 5
+
+
+def trusted_proxy_hops() -> int:
+    """Number of reverse proxies in front of the API that append to X-Forwarded-For.
+
+    0 (default) ignores the header entirely. Set it to the exact number of proxies
+    you control: a value that is too high lets clients choose their own address.
+    """
+    try:
+        hops = int(os.getenv('TRUSTED_PROXY_HOPS', '0'))
+        if not 0 <= hops <= MAX_TRUSTED_PROXY_HOPS:
+            raise ValueError()
+    except ValueError as exc:
+        raise HTTPException(503, 'Invalid proxy configuration') from exc
+    return hops
+
+
+def client_address(request: Request) -> str:
+    """The address rate limits key on.
+
+    Each trusted proxy appends the address it received the request from, so the
+    entry `hops` places from the right was written by our outermost proxy. Entries
+    to its left are client-supplied and can be forged; they are never used.
+    """
+    peer = request.client.host if request.client else 'unknown'
+    hops = trusted_proxy_hops()
+    if hops == 0:
+        return peer
+    # Several X-Forwarded-For headers are equivalent to one comma-joined header.
+    chain = [entry.strip() for header in request.headers.getlist('x-forwarded-for')
+             for entry in header.split(',') if entry.strip()]
+    if len(chain) < hops:
+        return peer  # Request did not pass through every expected proxy.
+    candidate = chain[-hops]
+    try:
+        return str(ipaddress.ip_address(candidate))
+    except ValueError:
+        return peer
+
+
 def login_ip(request: Request):
-    consume('login_ip', request.client.host if request.client else 'unknown', 120)
+    consume('login_ip', client_address(request), 120)
 
 
 def scan_ip(request: Request, credentials=Depends(require_bearer)):
-    consume('qr_scan_ip', request.client.host if request.client else 'unknown', 600)
+    consume('qr_scan_ip', client_address(request), 600)
 
 
 def device_ip(request: Request):
-    consume('device_scan_ip', request.client.host if request.client else 'unknown', 1200)
+    consume('device_scan_ip', client_address(request), 1200)

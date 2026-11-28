@@ -143,9 +143,12 @@ async def messenger_webhook(request: Request, db: Session = Depends(get_db),
                 """), {"mid":mid}).mappings().first()
                 fingerprint = hashlib.sha256((allowed_page+"|"+psid+"|"+msg["text"]).encode()).hexdigest()
                 if prior:
+                    # A reused message ID with different content is ignored, never fatal:
+                    # failing the request would make Meta redeliver the whole batch.
                     if prior["entry_id"] != entry_id or prior["fingerprint"] != fingerprint:
-                        raise HTTPException(409,"Messenger message ID reused")
-                    processed += 1
+                        ignored += 1
+                    else:
+                        processed += 1
                     continue
             key = UUID(bytes=hashlib.sha256(("messenger:"+allowed_page+":"+mid).encode()).digest()[:16])
             try:
@@ -164,7 +167,8 @@ async def messenger_webhook(request: Request, db: Session = Depends(get_db),
                 """), {"id":result["event_id"]}).mappings().first()
                 if source:
                     if source["channel"] != "messenger" or source["provider_message_id"] != mid:
-                        raise HTTPException(409,"Event belongs to another channel")
+                        ignored += 1  # Already attributed to another channel; keep the batch going.
+                        continue
                 else:
                     db.execute(text("""
                         INSERT INTO clocking_event_sources

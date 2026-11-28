@@ -98,3 +98,45 @@ def test_missing_malformed_or_future_session_version_is_rejected(scenario, versi
     token = jwt.encode(claims, signing_key(), algorithm=ALGORITHM)
     assert s['client'].get('/auth/me', headers={
         'Authorization': 'Bearer ' + token}).status_code == 401
+
+
+def bearer(token):
+    return {'Authorization': 'Bearer ' + token}
+
+
+def test_refresh_keeps_original_sign_in_time_and_session(scenario):
+    s = scenario
+    headers = login(s, s['admin'])
+    original = jwt.decode(headers['Authorization'][7:], signing_key(), algorithms=[ALGORITHM],
+                          issuer='dove-racing')
+    response = s['client'].post('/auth/refresh', headers=headers)
+    assert response.status_code == 200, response.text
+    body = response.json()
+    refreshed = jwt.decode(body['access_token'], signing_key(), algorithms=[ALGORITHM],
+                           issuer='dove-racing')
+    assert refreshed['auth_time'] == original['auth_time']
+    assert refreshed['sv'] == original['sv']
+    assert 0 < body['expires_in'] <= 1800
+    assert s['client'].get('/auth/me', headers=bearer(body['access_token'])).status_code == 200
+
+
+def test_refresh_is_revoked_by_password_change(scenario):
+    s = scenario
+    headers = login(s, s['member'])
+    assert s['client'].post('/auth/change-password', headers=headers, json={
+        'current_password': 'integration-password-123',
+        'new_password': 'replacement-password-2026'}).status_code == 200
+    assert s['client'].post('/auth/refresh', headers=headers).status_code == 401
+
+
+def test_refresh_rejects_legacy_and_overage_sessions(scenario):
+    s = scenario
+    now = datetime.now(timezone.utc)
+    base = {'sub': str(s['member']), 'iat': now, 'exp': now + timedelta(minutes=30),
+            'iss': 'dove-racing', 'sv': 0}
+    legacy = jwt.encode(base, signing_key(), algorithm=ALGORITHM)
+    assert s['client'].get('/auth/me', headers=bearer(legacy)).status_code == 200
+    assert s['client'].post('/auth/refresh', headers=bearer(legacy)).status_code == 401
+    old = jwt.encode({**base, 'auth_time': int((now - timedelta(hours=13)).timestamp())},
+                     signing_key(), algorithm=ALGORITHM)
+    assert s['client'].post('/auth/refresh', headers=bearer(old)).status_code == 401

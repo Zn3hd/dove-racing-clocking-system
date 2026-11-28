@@ -25,6 +25,15 @@ def live_race(race_id: UUID, db: Session = Depends(get_db),
     Automatic is a device's declared capture mode, never hardware attestation.
     Unreviewed operator/unknown captures and manual claims are not auto-ranked.
     """
+    return live_snapshot(db, race_id, include_simulated=True)
+
+
+def live_snapshot(db, race_id, include_simulated: bool):
+    """Shared by the admin live view and member standings.
+
+    Members never see simulated evidence: it is removed before ranking so test
+    scans cannot displace or renumber real arrivals.
+    """
     race = db.execute(text('''SELECT id,name,status,actual_release_at,minimum_speed_mpm,maximum_speed_mpm,
         guest_ranking_mode,display_speed_unit FROM races WHERE id=:id'''),
         {'id': race_id}).mappings().one()
@@ -46,13 +55,15 @@ def live_race(race_id: UUID, db: Session = Depends(get_db),
             JOIN pigeons p ON p.id=e.pigeon_id JOIN lofts l ON l.id=e.loft_id JOIN users u ON u.id=l.user_id
             LEFT JOIN guest_arrival_verifications gv ON gv.event_id=c.id
             WHERE e.race_id=:race AND e.status='registered' AND c.status IN ('pending','valid')
+              AND (:include_simulated OR NOT v.is_simulated)
               AND c.recorded_at>:release AND (gv.decision IS NULL OR gv.decision='confirmed')
               AND NOT EXISTS(SELECT 1 FROM clocking_reviews cr WHERE cr.event_id=c.id AND cr.decision='reject')
               AND ((c.method='RFID' AND (
                     c.metadata->>'capture_mode'='automatic' OR c.metadata->>'simulated'='true'))
                    OR EXISTS(SELECT 1 FROM clocking_reviews cr WHERE cr.event_id=c.id AND cr.decision='approve'))
             ORDER BY e.id,c.recorded_at,c.id LIMIT 1000'''),
-            {'race': race_id, 'release': race['actual_release_at']}).mappings().all()
+            {'race': race_id, 'release': race['actual_release_at'],
+             'include_simulated': include_simulated}).mappings().all()
         for event in events:
             velocity = speed_mpm(float(event['distance_meters']), race['actual_release_at'], event['arrival_at'])
             metadata = event['metadata'] or {}

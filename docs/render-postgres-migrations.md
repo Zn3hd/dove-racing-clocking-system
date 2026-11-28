@@ -13,6 +13,31 @@ Once the database is backed up and confirmed to be new/empty, set the Render
 python scripts/run_migrations.py && uvicorn app.main:app --host 0.0.0.0 --port $PORT
 ```
 
+## Per-visitor rate limits behind Render's proxy
+
+On Render every request reaches the API through Render's proxy, so without
+configuration all visitors share one per-IP budget for login, QR scans and
+device uploads (per-account limits still apply individually). Set this
+environment variable on the Render web service:
+
+```text
+TRUSTED_PROXY_HOPS=1
+```
+
+The API then keys per-IP limits on the address Render's proxy *appended* to
+`X-Forwarded-For` (the rightmost entry). Entries to its left come from the
+client and are never used, so a forged header cannot bypass the limits.
+
+- `0` (default): ignore `X-Forwarded-For`; use the direct peer address.
+- `1`: one proxy you trust, the correct starting value for Render.
+- Only raise it if you add another proxy you control (for example your own CDN
+  in front of Render). If the value is **higher** than the real number of proxies,
+  clients can choose their own address again. If it is lower, limits fall back to
+  per-proxy buckets, which is safe but coarse.
+
+Do **not** use uvicorn's `--forwarded-allow-ips='*'`: uvicorn then trusts the
+*leftmost* entry, which the client controls.
+
 Keep the Build Command as `pip install -r requirements.txt`. This will trigger
 a redeployment. Watch the Render logs for `Applied: 001_schema.sql` through
 `Applied: 016_reader_enrollment.sql` and `Migrations complete`. On subsequent

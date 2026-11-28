@@ -13,6 +13,8 @@ JsonDocument config;
 String frame;
 String consoleCommand;
 bool dropping = false, ready = false, storageFault = false;
+// True after a delivery attempt got no server answer; cleared by the next answered POST.
+bool lastDeliveryUnconfirmed = false;
 uint32_t nextSync = 0, nextWifi = 0;
 unsigned retrySeconds = 2;
 constexpr unsigned MAX_RECORDS = 128; // Includes sent/rejected evidence; export before pruning.
@@ -91,7 +93,8 @@ void capture(const String &raw) {
   payload["race_id"] = config["race_id"];
   payload["ring_uid"] = uid;
   payload["original_scan"] = raw;
-  payload["offline_buffered"] = true;
+  // Decided once at capture; the stored payload never changes on retry.
+  payload["offline_buffered"] = WiFi.status() != WL_CONNECTED || lastDeliveryUnconfirmed;
   bool simulated = config["simulated"] | false;
   payload["adapter_type"] = simulated ? "simulator" : "serial";
   payload["protocol"] = config["protocol"];
@@ -160,9 +163,11 @@ void syncOne() {
     if (state.length()) {
       if (!LittleFS.rename(path, path.substring(0, path.length() - 8) + state)) storageFault = true;
       retrySeconds = 2;
+      lastDeliveryUnconfirmed = false;
       Serial.println(state == ".sent" ? "Evidence acknowledged; retained locally." : "Evidence rejected; retained locally.");
     } else {
       retrySeconds = min(300U, retrySeconds * 2);
+      lastDeliveryUnconfirmed = true;
       Serial.println("Delivery unconfirmed; evidence retained for retry.");
     }
     return;

@@ -1,7 +1,7 @@
 """Explicit text profiles; hardware names never select parsing implicitly."""
 from dataclasses import dataclass
 import re
-from .adapters import normalize_tag
+from .adapters import FrameError, normalize_tag
 
 
 @dataclass(frozen=True)
@@ -24,13 +24,13 @@ class UIDProfile:
 
     def parse(self, raw: str) -> str:
         if len(raw) > 1024:
-            raise ValueError("Oversized scan")
+            raise FrameError("Oversized scan")
         value = raw.rstrip("\r\n")
         if not value.startswith(self.prefix) or not value.endswith(self.suffix):
-            raise ValueError("Scan does not match configured framing")
+            raise FrameError("Scan does not match configured framing")
         value = value[len(self.prefix):]
         if self.suffix:
             value = value[:-len(self.suffix)]
         if re.fullmatch(self.pattern, value) is None:
-            raise ValueError("Scan does not match configured UID format")
+            raise FrameError("Scan does not match configured UID format")
         return normalize_tag(value, self.normalization)

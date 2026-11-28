@@ -152,7 +152,12 @@ def test_reader_queue_restart_retry_and_browser_arrival(live_server, mode):
                 member_page.on('pageerror', lambda error: errors.append(str(error)))
                 member_page.goto(server['origin'] + '/dashboard/member.html')
                 login_ui(member_page, '#login-form', 'member@rfid.example.test', password)
-                expect(member_page.locator('#speed-ranking')).to_contain_text('RFID-AUDIT-' + mode)
+                if mode == 'simulated':
+                    # Members never see simulated evidence; it is removed before ranking.
+                    expect(member_page.locator('#speed-ranking')).to_contain_text('No qualifying speed rankings yet')
+                    expect(member_page.locator('#speed-ranking')).not_to_contain_text('RFID-AUDIT-simulated')
+                else:
+                    expect(member_page.locator('#speed-ranking')).to_contain_text('RFID-AUDIT-' + mode)
                 member_page.screenshot(path=str(server['artifacts'] / (mode + '-member-arrival.png')), full_page=True)
                 assert not errors
             finally:

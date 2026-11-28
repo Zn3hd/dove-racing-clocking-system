@@ -3,12 +3,16 @@ param(
     [string]$ApiUrl = 'https://dove-racing-clocking-system.onrender.com',
     [switch]$Preview,
     [string]$GradleArchive,
-    [string]$GradleSha256
+    [string]$GradleSha256,
+    # Defaults to dist\android\pigeon-racing-debug-arm64.apk (overwrites the previous debug build).
+    [string]$OutputPath,
+    [switch]$KeepBuildFolder
 )
 $ErrorActionPreference = 'Stop'
 $source = Split-Path $PSScriptRoot -Parent
 $repo = Split-Path $source -Parent
-$buildRoot = Join-Path $repo ('.pytest-tmp-android-' + [guid]::NewGuid().ToString('N'))
+# Build outside the repository so scaffolds never accumulate in the workspace.
+$buildRoot = Join-Path ([IO.Path]::GetTempPath()) ('pigeon-android-build-' + [guid]::NewGuid().ToString('N'))
 if (!(Test-Path -LiteralPath $FlutterPath)) { throw 'Flutter SDK not found. Supply -FlutterPath.' }
 New-Item -ItemType Directory -Path $buildRoot | Out-Null
 Copy-Item -LiteralPath (Join-Path $source 'pubspec.yaml') -Destination $buildRoot
@@ -60,10 +64,12 @@ try {
     if ($Preview) { $buildArgs += '--dart-define=WEB_PREVIEW=true' }
     Invoke-Flutter -Arguments $buildArgs
     $apk = Join-Path $buildRoot 'build\app\outputs\flutter-apk\app-debug.apk'
-    $outputDir = Join-Path $repo 'dist\android'
-    New-Item -ItemType Directory -Path $outputDir -Force | Out-Null
-    $output = Join-Path $outputDir 'pigeon-racing-debug-arm64.apk'
+    $output = if ($OutputPath) { $OutputPath } else { Join-Path $repo 'dist\android\pigeon-racing-debug-arm64.apk' }
+    New-Item -ItemType Directory -Path (Split-Path $output -Parent) -Force | Out-Null
     Copy-Item -LiteralPath $apk -Destination $output -Force
     Write-Output ('SHA256: ' + (Get-FileHash -LiteralPath $output -Algorithm SHA256).Hash)
     Write-Output "ARM64 test APK: $output"
-} finally { Pop-Location }
+} finally {
+    Pop-Location
+    if (-not $KeepBuildFolder) { Remove-Item -LiteralPath $buildRoot -Recurse -Force -ErrorAction SilentlyContinue }
+}

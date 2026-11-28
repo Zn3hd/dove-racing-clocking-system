@@ -1,8 +1,9 @@
 "use strict";
 const $ = (id) => document.getElementById(id);
-let token = null, timer = null, busy = false, generation = 0, selectedRace = "", refreshPending = false;
+let token = null, timer = null, renewTimer = null, busy = false, generation = 0, selectedRace = "", refreshPending = false;
 function clearSession(message = "") {
   generation += 1; token = null; refreshPending = false; clearTimeout(timer); timer = null;
+  clearTimeout(renewTimer); renewTimer = null;
   $("workspace").hidden = true; $("login-panel").hidden = false;
   $("signout").hidden = true; $("login-error").textContent = message;
   $("login-form").reset(); selectedRace = "";
@@ -25,6 +26,20 @@ async function request(path, options = {}) {
     throw new Error(typeof data.detail === "string" ? data.detail : "Request failed (" + response.status + ")");
   }
   return data;
+}
+// Renew the in-memory token five minutes before expiry; the server caps sessions at 12 hours.
+function scheduleRenewal(expiresInSeconds) {
+  clearTimeout(renewTimer);
+  renewTimer = setTimeout(async () => {
+    const current = token;
+    try {
+      const auth = await request("/auth/refresh", { method: "POST", body: "{}" });
+      if (token === current) { token = auth.access_token; scheduleRenewal(auth.expires_in); }
+    } catch (err) {
+      // 401 already cleared the session; transient failures retry shortly.
+      if (token === current && err.name !== "AbortError") scheduleRenewal(330);
+    }
+  }, Math.max(30, expiresInSeconds - 300) * 1000);
 }
 function element(tag, text, className) {
   const node = document.createElement(tag);
@@ -185,6 +200,7 @@ $("login-form").addEventListener("submit", async (event) => {
     const me = await request("/auth/me");
     if (me.role !== "member") { clearSession("This dashboard is for member accounts only."); return; }
     generation += 1;
+    scheduleRenewal(auth.expires_in);
     $("login-panel").hidden = true; $("workspace").hidden = false; $("signout").hidden = false;
     refresh();
   } catch (err) { clearSession(err.message); }

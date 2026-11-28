@@ -12,6 +12,22 @@ Some phase-history notes below describe earlier milestones. They do not replace 
 5. Start: `uvicorn app.main:app --host 127.0.0.1 --reload`
 6. Run tests: `python -m pytest -q`
 
+## Logging
+
+The API writes operational logs to stdout and a rotating `logs/app.log`
+(5 MB × 5 files, UTC timestamps). Each request produces one line: method, path,
+status and duration. Set `LOG_FILE` to change the path (empty disables the file)
+and `LOG_LEVEL` (default `INFO`; `DEBUG` also logs dashboard asset requests).
+Query strings, headers, bodies, tokens and client IPs are never logged. Business
+history stays in the `audit_logs` table. On Render the filesystem is temporary,
+so use the Render log viewer.
+
+## Sessions
+
+`POST /auth/login` returns a 30-minute token. `POST /auth/refresh` re-issues it
+without a password, for up to 12 hours from the original sign-in. The web pages
+renew automatically. Changing a password revokes all sessions.
+
 ## API flow
 - `POST /auth/login` with email/password returns a 30-minute bearer JWT.
 - `GET /auth/me` returns the current account.
@@ -49,7 +65,7 @@ Example guest scan JSON:
 
 ## PostgreSQL end-to-end integration tests
 
-GitHub Actions starts a disposable PostgreSQL 16 service, applies migrations `001`–`014`, and runs the full pytest suite. `tests/test_postgres_e2e.py` exercises real API requests and persistent data for race creation, opening, registration, activation, guest ownership, QR token rotation, idempotency, RFID simulation, and review rejection. The CI database uses **test-only credentials** and is destroyed after the job.
+GitHub Actions starts a disposable PostgreSQL 16 service, applies migrations `001`–`016`, and runs the full pytest suite. `tests/test_postgres_e2e.py` exercises real API requests and persistent data for race creation, opening, registration, activation, guest ownership, QR token rotation, idempotency, RFID simulation, and review rejection. The CI database uses **test-only credentials** and is destroyed after the job.
 
 To run locally, use a **dedicated disposable database**, apply migrations `001` through `016`, install the gateway for cross-component tests with `python -m pip install -e ../gateway`, set `DATABASE_URL` and `TEST_DATABASE_URL` to that database and a 48+ character `JWT_SECRET_KEY`, then run `python -m pytest -q`. Never point integration tests at production or a database containing real club records.
 

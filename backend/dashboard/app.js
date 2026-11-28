@@ -2,7 +2,7 @@
 
 // Tokens live only in memory. Refreshing or closing the page signs out.
 const $ = (selector) => document.querySelector(selector);
-const state = { token: null, club: null, people: [], lofts: [], editing: null, timer: null,
+const state = { token: null, club: null, people: [], lofts: [], editing: null, timer: null, expiryTimer: null,
   controller: new AbortController(), loading: false, loadError: false };
 
 function message(text, failure = false) {
@@ -25,6 +25,7 @@ function signOut(reason = "") {
   state.controller.abort();
   state.controller = new AbortController();
   clearTimeout(state.timer);
+  clearTimeout(state.expiryTimer);
   Object.assign(state, { token: null, club: null, people: [], lofts: [], editing: null,
     loading: false, loadError: false });
   document.querySelectorAll("dialog").forEach((dialog) => {
@@ -66,6 +67,39 @@ async function api(path, options = {}) {
 
 function post(path, data, method = "POST") {
   return api(path, { method, body: JSON.stringify(data) });
+}
+
+// Renew the in-memory token before it expires so a long race stays signed in.
+// The server caps the whole session at 12 hours from the password sign-in.
+const SESSION_RENEW_LEAD_SECONDS = 300;
+const SESSION_RETRY_SECONDS = 30;
+
+function scheduleSession(expiresInSeconds) {
+  clearTimeout(state.timer);
+  clearTimeout(state.expiryTimer);
+  const expiresAt = Date.now() + expiresInSeconds * 1000;
+  state.expiryTimer = setTimeout(() => signOut("Your session has expired. Please sign in again."),
+    expiresInSeconds * 1000);
+  const renewIn = Math.max(SESSION_RETRY_SECONDS, expiresInSeconds - SESSION_RENEW_LEAD_SECONDS);
+  state.timer = setTimeout(() => renewSession(expiresAt), renewIn * 1000);
+}
+
+async function renewSession(expiresAt) {
+  const token = state.token;
+  if (!token) return;
+  try {
+    const credentials = await post("/auth/refresh", {});
+    if (state.token !== token) return;
+    state.token = credentials.access_token;
+    scheduleSession(credentials.expires_in);
+  } catch (error) {
+    // A 401 already signed out inside api(). Network failures retry until expiry.
+    if (error.name === "AbortError" || state.token !== token) return;
+    const remaining = (expiresAt - Date.now()) / 1000;
+    if (remaining > SESSION_RETRY_SECONDS) {
+      state.timer = setTimeout(() => renewSession(expiresAt), SESSION_RETRY_SECONDS * 1000);
+    }
+  }
 }
 
 function formValues(form) { return Object.fromEntries(new FormData(form)); }
@@ -214,7 +248,7 @@ $("#login-form").addEventListener("submit", async (event) => {
       signOut("This workspace requires a chairman or president account.");
       return;
     }
-    state.timer = setTimeout(() => signOut("Your session has expired. Please sign in again."), credentials.expires_in * 1000);
+    scheduleSession(credentials.expires_in);
     form.reset();
     $("#account-name").textContent = user.full_name;
     $("#login-screen").hidden = true;

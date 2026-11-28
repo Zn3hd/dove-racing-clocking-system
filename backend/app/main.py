@@ -1,4 +1,7 @@
 """Prototype calculation endpoints; not an official clocking service."""
+import logging
+import os
+import time
 from datetime import datetime
 from pathlib import Path
 from typing import Literal
@@ -26,7 +29,12 @@ from .routers.messenger_clocking import router as messenger_clocking_router
 from .routers.member_dashboard import router as member_dashboard_router
 from .routers.reader_enrollment import router as reader_enrollment_router
 
+from .logging_config import configure_logging, request_line
+
+log = configure_logging()
+
 app = FastAPI(title="Pigeon Racing Clocking System API", version="0.2.0")
+log.info("startup api_version=%s env=%s", app.version, os.getenv("APP_ENV", "development"))
 
 # Same-origin dashboard: no cross-origin token transmission or frontend build.
 app.mount("/dashboard", StaticFiles(directory=Path(__file__).resolve().parents[1] / "dashboard", html=True), name="dashboard")
@@ -47,6 +55,31 @@ async def dashboard_headers(request, call_next):
         response.headers["Referrer-Policy"] = "no-referrer"
         response.headers["Permissions-Policy"] = "geolocation=(self), camera=(self), microphone=()"
         response.headers["Cache-Control"] = "no-store"
+    return response
+
+
+@app.middleware("http")
+async def request_logging(request, call_next):
+    # Registered last, so it wraps every other middleware and sees final statuses.
+    started = time.perf_counter()
+    path = request.url.path  # Never request.url: the query string may carry secrets.
+    try:
+        response = await call_next(request)
+    except Exception:
+        log.exception(request_line(request.method, path, 500,
+                                   (time.perf_counter() - started) * 1000))
+        raise
+    duration = (time.perf_counter() - started) * 1000
+    status = response.status_code
+    if status >= 500:
+        level = logging.ERROR
+    elif status >= 400:
+        level = logging.WARNING
+    elif path.startswith("/dashboard"):
+        level = logging.DEBUG  # Static assets would otherwise flood the log.
+    else:
+        level = logging.INFO
+    log.log(level, request_line(request.method, path, status, duration))
     return response
 
 

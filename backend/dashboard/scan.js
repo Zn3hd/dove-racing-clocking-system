@@ -1,7 +1,7 @@
 "use strict";
 (() => {
   const $ = (id) => document.getElementById(id);
-  let token = null, owner = null, generation = 0, stream = null, cameraRun = 0, controller = new AbortController();
+  let token = null, owner = null, renewTimer = null, generation = 0, stream = null, cameraRun = 0, controller = new AbortController();
   let session = new QRClocking.ScanSession(() => crypto.randomUUID());
   function status(text, error = false) { $("scan-status").textContent = text; $("scan-status").classList.toggle("error", error); }
   function stopCamera() {
@@ -16,7 +16,7 @@
   function signOut(text = "Signed out.") {
     generation++;
     controller.abort(); controller = new AbortController();
-    stopCamera(); token = null; owner = null; session.clear();
+    stopCamera(); clearTimeout(renewTimer); token = null; owner = null; session.clear();
     $("scan-outbox").replaceChildren();
     session = new QRClocking.ScanSession(() => crypto.randomUUID());
     $("scan-workspace").hidden = true; $("scan-login").hidden = false;
@@ -41,6 +41,19 @@
       error.status = response.status; throw error;
     }
     return data;
+  }
+  // Guests may wait hours for an arrival; renew the token five minutes before expiry.
+  function scheduleRenewal(expiresInSeconds) {
+    clearTimeout(renewTimer);
+    renewTimer = setTimeout(async () => {
+      const current = token;
+      try {
+        const data = await request("/auth/refresh", {});
+        if (token === current) { token = data.access_token; scheduleRenewal(data.expires_in); }
+      } catch (error) {
+        if (token === current && error.name !== "AbortError") scheduleRenewal(330);
+      }
+    }, Math.max(30, expiresInSeconds - 300) * 1000);
   }
   async function loadEntries() {
     const entries = await request("/clocking/qr/entries");
@@ -91,6 +104,7 @@
       const account = await request("/auth/me");
       if (account.role !== "guest") { signOut("Use your guest account for guest QR clocking."); return; }
       owner = account.id;
+      scheduleRenewal(data.expires_in);
       if (!owner) throw new Error('Account identity unavailable. Sign in again.');
       session = new QRClocking.ScanSession(() => crypto.randomUUID(), (parsed, source) => QROutbox.prepare(owner, parsed, source));
       $("scan-account").textContent = account.full_name;

@@ -1,7 +1,7 @@
 """Read-only, owner-scoped data for remote member monitoring."""
 from fastapi import APIRouter, Depends, HTTPException
 from uuid import UUID
-from .results_preview import live_race
+from .results_preview import live_snapshot
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
@@ -73,7 +73,7 @@ def member_race_standings(race_id: UUID, db: Session = Depends(get_db),
     """), {"race":race_id,"owner":actor["id"]}).first()
     if not allowed:
         raise HTTPException(404, "Race not found")
-    preview = live_race(race_id, db=db, actor=actor)
+    preview = live_snapshot(db, race_id, include_simulated=False)
     fields = ("official_ring_number","owner_name","arrival_at","arrival_order",
               "rank","leaderboard","distance_meters","flight_duration_seconds",
               "display_speed","qualifying_status","verification_status",
