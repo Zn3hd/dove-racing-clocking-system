@@ -42,4 +42,4 @@ jobs:
             echo "::error::Add repository secrets MOCK_ADMIN_EMAIL and MOCK_ADMIN_PASSWORD, then re-run."
             exit 1
           fi
-          python -u backend/scripts/mock_race.py "$BASE_URL" --timeout 120
+          python -u backend/scripts/mock_race.py "$BASE_URL" --timeout 120 --create-club
