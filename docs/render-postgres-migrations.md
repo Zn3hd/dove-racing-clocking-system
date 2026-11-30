@@ -40,7 +40,7 @@ Do **not** use uvicorn's `--forwarded-allow-ips='*'`: uvicorn then trusts the
 
 Keep the Build Command as `pip install -r requirements.txt`. This will trigger
 a redeployment. Watch the Render logs for `Applied: 001_schema.sql` through
-`Applied: 016_reader_enrollment.sql` and `Migrations complete`. On subsequent
+`Applied: 017_loft_photos.sql` and `Migrations complete`. On subsequent
 starts it verifies the recorded checksums and skips applied files.
 
 The runner uses a PostgreSQL session advisory lock to prevent simultaneous

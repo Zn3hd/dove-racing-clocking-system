@@ -399,8 +399,14 @@ function renderInsights(data) {
   }
 }
 $("#insight-leader-mode").addEventListener("change", () => { if (insightSnapshot) renderInsights(insightSnapshot); });
+let raceMapView = null;
+function raceMap() {
+  if (!raceMapView && window.RaceMap) raceMapView = window.RaceMap.create($("#race-map"), { token: () => state.token });
+  return raceMapView;
+}
 function resetLive(text) {
   window.CommandCenter?.reset();
+  raceMapView?.clear();
   insightSnapshot = null;
   $("#telemetry-race").textContent = "Select a race";
   $("#telemetry-status").textContent = "—";
@@ -547,6 +553,7 @@ function renderLive(data) {
   $("#live-state").hidden = data.entries.length > 0;
   $("#live-state").textContent = data.release_at ? "Waiting for eligible arrivals. Unreviewed operator/manual scans are excluded." : "This race has not been released.";
   window.CommandCenter?.update(data);
+  raceMap()?.update(live.raceId);
   $("#live-feed-state").textContent = data.possibly_truncated ? "Showing the first 1,000 eligible entries" : "Connected · refreshes every 3 seconds";
 }
 
