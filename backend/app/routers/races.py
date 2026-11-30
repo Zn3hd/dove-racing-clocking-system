@@ -56,6 +56,8 @@ def create_race(payload: RaceCreate, db: Session = Depends(get_db), actor: dict 
             if not allowed:
                 raise HTTPException(403, "Club administrator required")
         if payload.race_director_id is not None:
+            if actor["role_code"] != "chairman":
+                raise HTTPException(403, "Only the chairman chooses the race director")
             if club_id is None:
                 raise HTTPException(422, "A race director can only be assigned to a club race")
             check_director(db, club_id, payload.race_director_id)
@@ -133,7 +135,7 @@ def get_schedule(race_id: UUID, db: Session = Depends(get_db), actor: dict = Dep
                          and (race["scheduled_end_at"] is None or now < race["scheduled_end_at"]),
             "can_reschedule": (admin and race["status"] == "draft") or (official and race["status"] in ("draft", "open", "active")
                                                                         and summary["status"] != "closed"),
-            "can_assign_director": admin and race["status"] in ("draft", "open"),
+            "can_assign_director": admin and actor["role_code"] == "chairman" and race["status"] in ("draft", "open"),
             "is_race_official": official}
 
 
@@ -183,6 +185,8 @@ def set_schedule(race_id: UUID, payload: RaceSchedule, db: Session = Depends(get
 @router.put("/{race_id}/director")
 def set_director(race_id: UUID, payload: RaceDirector, db: Session = Depends(get_db),
                  actor: dict = Depends(require_race_admin)):
+    if actor["role_code"] != "chairman":
+        raise HTTPException(403, "Only the chairman chooses the race director")
     with db.begin():
         race = locked_race(db, race_id)
         if race["status"] not in ("draft", "open"):

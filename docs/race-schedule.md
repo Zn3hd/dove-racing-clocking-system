@@ -14,8 +14,8 @@ cut a race short or keep it open for a late bird.
 ## Who can start the race
 
 - The **chairman** (as administrator of the race's club), or
-- The race's **race director**, chosen per race from the club's members and
-  officials (not guests). A director who is a member starts the race from the
+- The race's **race director**, chosen per race **by the chairman** from the
+  club's members and officials (not guests). A director who is a member starts the race from the
   member **Race day** page, under **Races you direct**.
 
 The **Start race** button works only within **30 minutes before or after** the

@@ -248,6 +248,7 @@ $("#login-form").addEventListener("submit", async (event) => {
       signOut("This workspace requires a chairman or president account.");
       return;
     }
+    state.role = user.role;
     scheduleSession(credentials.expires_in);
     form.reset();
     $("#account-name").textContent = user.full_name;

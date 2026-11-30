@@ -54,6 +54,8 @@
       if (version !== data.version || !state.token) return;
       Object.assign(data, { races, pigeons, lofts, members: members.filter(m => m.club_role !== 'guest') });
       options(get('ops-race-create').elements.race_director_id, data.members, m => m.id, m => `${m.full_name} (${m.club_role})`);
+      // Only the chairman chooses the race director.
+      get('ops-race-create').elements.race_director_id.closest('label').hidden = state.role !== 'chairman';
       window.Readers?.load(lofts, races);
       options(get('ops-pigeon').elements.loft_id, lofts.filter(l => l.verified_at), l => l.id, l => l.name);
       for (const form of ['ops-ring', 'ops-entry']) options(get(form).elements.pigeon_id, pigeons.filter(p => p.status === 'active'), p => p.id, p => p.official_ring_number);

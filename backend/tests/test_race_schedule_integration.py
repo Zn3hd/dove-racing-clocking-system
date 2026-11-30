@@ -176,3 +176,29 @@ def test_early_close_is_refused_while_pigeons_are_still_flying(scenario):
     assert refused.status_code == 409 and "1 registered pigeon" in refused.json()["detail"]
     assert arrive().status_code == 202
     assert c.post(f"/races/{race}/close", headers=admin).status_code == 200
+
+
+def test_only_the_chairman_chooses_the_race_director(scenario):
+    s = scenario
+    c = s["client"]
+    club, race = club_race(s, **schedule())
+    president = uuid4()
+    s["extra_user_ids"].append(president)
+    with s["engine"].begin() as db:
+        db.execute(text("""INSERT INTO users(id,role_code,full_name,email,password_hash)
+            VALUES (:id,'president','Club President',:email,'x')"""),
+            {"id": president, "email": f"{president}@example.test"})
+        db.execute(text("""INSERT INTO club_memberships(club_id,user_id,club_role)
+            VALUES (:club,:id,'admin')"""), {"club": club, "id": president})
+    headers = s["headers"](president)
+    body = {"user_id": str(s["member"])}
+    assert c.put(f"/races/{race}/director", headers=headers, json=body).status_code == 403
+    assert c.get(f"/races/{race}/schedule", headers=headers).json()["can_assign_director"] is False
+    created = c.post("/races", headers=headers, json={**schedule(), "club_id": club, "name": "President race",
+        "release_latitude": 10.0, "release_longitude": 125.6, "race_director_id": str(s["member"])})
+    assert created.status_code == 403
+    chairman = s["headers"](s["admin"])
+    assert c.get(f"/races/{race}/schedule", headers=chairman).json()["can_assign_director"] is True
+    assert c.put(f"/races/{race}/director", headers=chairman, json=body).status_code == 200
+    with s["engine"].begin() as db:
+        db.execute(text("DELETE FROM club_memberships WHERE user_id=:id"), {"id": president})

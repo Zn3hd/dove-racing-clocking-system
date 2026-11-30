@@ -10,7 +10,7 @@ gateway `0.1.0`. Official finalization remains disabled in every release.
 ### Race schedule, start roles and automatic end
 - Races have a scheduled release time and race end, set before registration opens and locked
   afterwards. See `docs/race-schedule.md`.
-- Only the chairman or the race's **race director** can start a race, and only within 30
+- Only the chairman or the race's **race director** (chosen by the chairman) can start a race, and only within 30
   minutes of the scheduled release. Directors who are members get a **Races you direct** panel
   with a Start button on the member Race day page.
 - Clocking closes automatically at the race end; later arrivals are refused. Closing early is
