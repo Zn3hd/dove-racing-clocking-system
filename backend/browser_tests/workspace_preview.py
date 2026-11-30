@@ -48,6 +48,32 @@ def live_data():
                                      received_at='2026-11-17T00:25:06+00:00')])
 
 
+def map_data():
+    lofts = {}
+    for index, entry in enumerate(ENTRIES):
+        loft = lofts.setdefault(entry['loft_id'], dict(
+            loft_id=entry['loft_id'], loft_name=entry['loft_name'], owner_name=entry['owner_name'],
+            address=None, latitude=9.79 - 0.15 * index, longitude=125.49 - 0.05 * index,
+            distance_meters=entry['distance_meters'], verified=True, coordinate_source='browser_gps',
+            gps_accuracy_m=12.0 if index % 2 else 240.0, has_photo=False, entries=0, arrived=0,
+            best_rank=None, best_leaderboard=None, best_speed=None))
+        loft['entries'] += 1
+        loft['arrived'] += 1
+        if entry['rank'] is not None and (loft['best_rank'] is None or entry['rank'] < loft['best_rank']):
+            loft['best_rank'], loft['best_leaderboard'] = entry['rank'], entry['leaderboard']
+    podium = [dict(rank=e['rank'], entry_id=e['entry_id'], official_ring_number=e['official_ring_number'],
+                   owner_name=e['owner_name'], loft_id=e['loft_id'], loft_name=e['loft_name'],
+                   display_speed=e['display_speed'], speed_mpm=e['speed_mpm'], arrival_at=e['arrival_at'],
+                   distance_meters=e['distance_meters'], simulated=False)
+              for e in ENTRIES if e['rank'] in (1, 2, 3)]
+    return dict(race=dict(id=RACE, name=RACES[0]['name'], status='active', release_latitude=11.2,
+                          release_longitude=125.0, release_at='2026-11-16T22:00:00+00:00',
+                          speed_unit='m/min', ranking_mode='separate'),
+                lofts=list(lofts.values()), includes_simulated=True, official=False,
+                podium=dict(boards=dict(member=podium), leader=podium[0], race_finished=False,
+                            leader_label='Leading now'))
+
+
 class PreviewHandler(SimpleHTTPRequestHandler):
     def log_message(self, *_):
         pass
@@ -89,6 +115,8 @@ class PreviewHandler(SimpleHTTPRequestHandler):
             return
         if path == '/races':
             data = RACES
+        elif path == f'/races/{RACE}/map':
+            data = map_data()
         elif path == f'/races/{RACE}/live' or path == f'/member/races/{RACE}/standings':
             data = live_data()
         elif path == '/member/overview':

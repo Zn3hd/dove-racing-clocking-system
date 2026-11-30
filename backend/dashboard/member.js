@@ -1,5 +1,7 @@
 "use strict";
 const $ = (id) => document.getElementById(id);
+let raceMapView = null;
+const raceMap = () => raceMapView || (window.RaceMap ? (raceMapView = window.RaceMap.create($("race-map"), { token: () => token })) : null);
 let token = null, timer = null, renewTimer = null, busy = false, generation = 0, selectedRace = "", refreshPending = false;
 function clearSession(message = "") {
   generation += 1; token = null; refreshPending = false; clearTimeout(timer); timer = null;
@@ -7,6 +9,7 @@ function clearSession(message = "") {
   $("workspace").hidden = true; $("login-panel").hidden = false;
   $("signout").hidden = true; $("login-error").textContent = message;
   $("login-form").reset(); selectedRace = "";
+  raceMapView?.clear();
   for (const id of ["welcome","pigeons","entries","standings-race","arrival-order","speed-ranking"])
     $(id).replaceChildren();
   for (const id of ["pigeon-count","active-count","scan-count","member-arrived","member-transit",
@@ -55,6 +58,7 @@ function item(title, lines) {
 }
 function leaderboardRow(e, position, unit, ranked = false) {
   const row = element("article", undefined, "leader-row");
+  if (ranked && e.capture_mode !== "simulated" && e.rank >= 1 && e.rank <= 3) row.classList.add("podium-" + e.rank);
   const head = element("button", undefined, "leader-main");
   head.type = "button";
   head.setAttribute("aria-expanded", "false");
@@ -162,10 +166,12 @@ async function refresh() {
         const standings = await request("/member/races/" + encodeURIComponent(requestedRace) + "/standings");
         if (current !== generation || requestedRace !== selectedRace) return;
         drawStandings(standings);
+        raceMap()?.update(requestedRace);
       } catch (err) {
         if (current === generation && requestedRace === selectedRace) $("standings-status").textContent = "Standings unavailable: " + err.message;
       }
     } else {
+      raceMapView?.clear();
       $("member-race-name").textContent = "No race selected";
       $("member-race-release").textContent = "No registered race entries yet";
       for (const id of ["member-arrived","member-transit","member-top-speed","member-participants"]) $(id).textContent = "—";

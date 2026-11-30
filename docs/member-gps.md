@@ -30,8 +30,18 @@ Capture requires a secure origin (the Render HTTPS dashboard or supported local
 development browser). It can use GPS/Wi-Fi/network estimates depending on the
 device; reported accuracy is not attestation. Denying permission or not having
 location support leaves manual entry available. No background tracking is used,
-and private coordinates are not sent to a third-party map/geocoding service by
-the dashboard. Loft records remain visible only through authorized club APIs.
+and loft coordinates are never sent to a third-party geocoding service. The race
+map (see [race map and loft profiles](race-map.md)) draws release and loft pins in
+the browser; it downloads OpenStreetMap background tiles for the area on screen,
+so OpenStreetMap learns the general area being viewed, never the coordinates
+themselves. Loft records remain visible only through authorized club APIs, and
+club members can see the saved location of every loft in their club's races.
+
+Browser GPS on a phone comes from the device's location services, so a VPN does
+not change it, but a desktop browser without GPS may estimate position from the
+network and report a large accuracy radius. Loft profiles show the capture source
+and reported accuracy; anything above ±100 m is labelled "Low GPS accuracy" so the
+club can re-check the loft in person before verifying it.
 Registering another member does not imply the administrator's phone is at their
 loft: use capture only at the actual loft.
 

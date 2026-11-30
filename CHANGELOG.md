@@ -7,6 +7,22 @@ gateway `0.1.0`. Official finalization remains disabled in every release.
 
 ## [Unreleased]
 
+### Race map, podium and loft profiles
+- New **Podium and race map** panel on the admin Live race and member Race day pages: winner or
+  current leader, 1st–3rd podium (plus guest podium), and an OpenStreetMap map of the release
+  point and every loft with distance lines. See `docs/race-map.md`.
+- Loft profiles with photo, owner, address, GPS capture source and accuracy, verification,
+  pigeons in the selected race and race history (wins, top-3 finishes, best rank).
+- Loft photos (migration `017_loft_photos.sql`): owners and club admins can upload; images are
+  re-encoded to JPEG and stripped of metadata, including embedded GPS.
+- Ranks 1–3 are highlighted in the member speed ranking.
+- The dashboard CSP now allows images from `tile.openstreetmap.org` and `blob:` URLs.
+
+### Clocking receipt time
+- Reader, guest QR and simulator arrivals use the transaction start time, the same value as
+  `received_at`, so uploads queued behind one another are no longer timed late or flagged
+  `arrival_after_receipt`.
+
 ### Hosted PostgreSQL URLs
 - `DATABASE_URL` now accepts the plain `postgresql://` and `postgres://` URLs that Neon and Render
   hand out; they are mapped to the installed psycopg 3 driver. `postgresql+psycopg://` still works.

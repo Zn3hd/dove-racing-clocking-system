@@ -28,6 +28,7 @@ from .routers.sms_clocking import router as sms_clocking_router
 from .routers.messenger_clocking import router as messenger_clocking_router
 from .routers.member_dashboard import router as member_dashboard_router
 from .routers.reader_enrollment import router as reader_enrollment_router
+from .routers.race_map import router as race_map_router
 
 from .logging_config import configure_logging, request_line
 
@@ -48,7 +49,7 @@ async def dashboard_headers(request, call_next):
     if request.url.path.startswith("/dashboard"):
         response.headers["Content-Security-Policy"] = (
             "default-src 'self'; script-src 'self'; style-src 'self'; "
-            "connect-src 'self'; img-src 'self'; object-src 'none'; "
+            "connect-src 'self'; img-src 'self' blob: https://tile.openstreetmap.org; object-src 'none'; "
             "base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
         )
         response.headers["X-Content-Type-Options"] = "nosniff"
@@ -138,3 +139,4 @@ app.include_router(sms_clocking_router)
 app.include_router(messenger_clocking_router)
 
 app.include_router(member_dashboard_router)
+app.include_router(race_map_router)

@@ -85,7 +85,7 @@ def test_icons_load_locally_under_content_security_policy(page, preview, width):
         # helper so this check exercises the production script policy faithfully.
         body = re.sub(r'<script>window.addEventListener.*?</script>', '', response.text(), flags=re.S)
         route.fulfill(response=response, body=body, headers={**response.headers,
-            'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; object-src 'none'"})
+            'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob: https://tile.openstreetmap.org; connect-src 'self'; object-src 'none'"})
     page.route('**/dashboard/', policy)
     page.add_init_script("window.policyViolations=[];document.addEventListener('securitypolicyviolation',e=>window.policyViolations.push(e.violatedDirective));")
     page.goto(preview)

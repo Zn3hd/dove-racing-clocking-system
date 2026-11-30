@@ -23,6 +23,8 @@ def page():
             options['executable_path'] = os.environ['BROWSER_EXECUTABLE']
         browser = browser_tool.chromium.launch(**options)
         context = browser.new_context()
+        # Tests never fetch real OpenStreetMap tiles; the race map falls back to pins and lines.
+        context.route('https://tile.openstreetmap.org/**', lambda route: route.abort())
         page = context.new_page()
         page.errors = []
         page.on('pageerror', lambda error: page.errors.append(str(error)))
