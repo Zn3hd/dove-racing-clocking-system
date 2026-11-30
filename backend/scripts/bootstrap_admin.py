@@ -3,6 +3,7 @@ import os
 from uuid import uuid4
 from sqlalchemy import create_engine, text
 from app.auth import hash_password
+from app.database import database_url
 
 def main():
     email = os.environ["BOOTSTRAP_ADMIN_EMAIL"].strip().lower()
@@ -10,7 +11,7 @@ def main():
     name = os.environ["BOOTSTRAP_ADMIN_NAME"].strip()
     if len(password) < 12 or not name or "@" not in email:
         raise ValueError("Set a valid name, email, and password of 12+ characters")
-    engine = create_engine(os.environ["DATABASE_URL"])
+    engine = create_engine(database_url())
     with engine.begin() as conn:
         exists = conn.execute(text("SELECT id FROM users WHERE role_code IN ('chairman','president') LIMIT 1")).first()
         if exists:

@@ -7,6 +7,13 @@ gateway `0.1.0`. Official finalization remains disabled in every release.
 
 ## [Unreleased]
 
+### Hosted PostgreSQL URLs
+- `DATABASE_URL` now accepts the plain `postgresql://` and `postgres://` URLs that Neon and Render
+  hand out; they are mapped to the installed psycopg 3 driver. `postgresql+psycopg://` still works.
+- Surrounding whitespace, such as a trailing newline pasted into a hosting dashboard, is ignored
+  by the app and by `scripts/run_migrations.py`.
+- `scripts/bootstrap_admin.py` uses the same URL handling.
+
 ### Web interface refresh (branch `feature/modern-ui`)
 - **Refined Flight Deck design** across the admin dashboard, member page and guest
   arrival page, built on one token layer (`backend/dashboard/theme.css`, loaded last)
