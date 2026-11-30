@@ -1,7 +1,7 @@
 """PostgreSQL session factory. Schema is managed by sql/001_schema.sql."""
 import os
 from collections.abc import Generator
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, text
 from sqlalchemy.orm import Session, sessionmaker
 
 _engine = None
@@ -31,3 +31,13 @@ def get_db() -> Generator[Session, None, None]:
     get_engine()
     with _factory() as session:
         yield session
+
+
+def transaction_time(db: Session):
+    """Server receipt time for clocking evidence: the current transaction's start.
+
+    This is the value PostgreSQL gives `now()` and therefore the `received_at`
+    column default. Reading the clock in Python after waiting on row locks would
+    stamp queued arrivals late and trip the receipt-tolerance validation flags.
+    """
+    return db.execute(text("SELECT now()")).scalar_one()

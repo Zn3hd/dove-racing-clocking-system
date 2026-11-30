@@ -8,7 +8,7 @@ import hashlib
 import hmac
 import json
 import secrets
-from datetime import datetime, timezone
+from datetime import datetime
 from uuid import UUID, uuid4
 from typing import Literal
 from fastapi import APIRouter, Depends, Header, HTTPException
@@ -16,7 +16,7 @@ from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 from ..auth import require_admin
-from ..database import get_db
+from ..database import get_db, transaction_time
 from ..rate_limits import consume, device_ip
 from ..club_access import check_loft_admin, check_entry_membership
 
@@ -256,7 +256,7 @@ def receive_arrival(device_id: UUID,payload: GatewayArrival,
         if entry is None:
             raise HTTPException(404,"Registered ring not found at device loft")
         check_entry_membership(db, entry)
-        now=datetime.now(timezone.utc)
+        now=transaction_time(db)
         if now<=race["actual_release_at"]:
             raise HTTPException(409,"Race has not been released")
         metadata=json.dumps({"gateway":"universal-python" if payload.adapter_type else "esp32-prototype",
