@@ -2,7 +2,7 @@
 import os
 import pytest
 from sqlalchemy import text
-from test_postgres_e2e import scenario, make_race, register
+from test_postgres_e2e import scenario, make_race, register, schedule
 
 pytestmark = pytest.mark.skipif(
     not os.getenv("TEST_DATABASE_URL"), reason="Disposable PostgreSQL required"
@@ -67,7 +67,7 @@ def test_removed_club_member_cannot_read_shared_race_standings(scenario):
     s=scenario;c=s['client'];admin=s['headers'](s['admin'])
     club=c.post('/clubs',headers=admin,json={'name':'Revocable standings access'}).json()['id']
     assert c.post(f'/clubs/{club}/members',headers=admin,json={'user_id':str(s['member'])}).status_code==201
-    created=c.post('/races',headers=admin,json={'club_id':club,'name':'Member access race',
+    created=c.post('/races',headers=admin,json={**schedule(),'club_id':club,'name':'Member access race',
         'release_latitude':10,'release_longitude':125.6})
     assert created.status_code==201,created.text
     race=created.json()['id']

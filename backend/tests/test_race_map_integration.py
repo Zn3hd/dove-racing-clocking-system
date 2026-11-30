@@ -8,7 +8,7 @@ import pytest
 from PIL import Image
 from sqlalchemy import text
 
-from test_postgres_e2e import scenario, register  # noqa: F401 (fixture)
+from test_postgres_e2e import scenario, register, schedule  # noqa: F401 (fixture)
 
 pytestmark = pytest.mark.skipif(
     not os.getenv("TEST_DATABASE_URL"), reason="Disposable PostgreSQL required"
@@ -22,7 +22,7 @@ def club_race(s):
     for user in ("member", "guest"):
         added = c.post(f"/clubs/{club}/members", headers=admin, json={"user_id": str(s[user])})
         assert added.status_code == 201, added.text
-    race = c.post("/races", headers=admin, json={
+    race = c.post("/races", headers=admin, json={**schedule(),
         "club_id": club, "name": "Map race", "release_latitude": 10.0, "release_longitude": 125.6})
     assert race.status_code == 201, race.text
     race = race.json()["id"]
@@ -73,7 +73,9 @@ def test_race_map_shows_lofts_and_podium_to_club_admins_and_members(scenario):
     assert member_view.json()["includes_simulated"] is False
     assert len(member_view.json()["lofts"]) == 2  # Members see every loft in the race.
 
-    assert c.post(f"/races/{race}/close", headers=admin).status_code == 200
+    with s["engine"].begin() as db:  # The scheduled end passes.
+        db.execute(text("""UPDATE races SET scheduled_release_at=now()-interval '2 hours',
+            scheduled_end_at=now()-interval '1 second' WHERE id=:id"""), {"id": race})
     closed = c.get(f"/races/{race}/map", headers=member).json()["podium"]
     assert closed["leader_label"] == "Winner" and closed["race_finished"] is True
 

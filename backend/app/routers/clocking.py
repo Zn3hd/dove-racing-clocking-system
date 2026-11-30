@@ -22,6 +22,7 @@ from sqlalchemy.orm import Session
 
 from ..auth import current_user, require_admin
 from ..database import get_db, transaction_time
+from ..race_schedule import require_open_clocking
 from ..rate_limits import consume, scan_ip
 from ..club_access import check_race_admin, require_race_admin, require_event_admin, check_entry_membership
 
@@ -158,7 +159,7 @@ def submit_qr_scan(payload: QRScanRequest, actor: dict = Depends(current_user),
         db.execute(text('SELECT pg_advisory_xact_lock(hashtextextended(:key,0))'), {'key': str(payload.idempotency_key)})
         entry = db.execute(text("""
             SELECT e.id,e.pigeon_id,e.race_id,e.expected_method,e.status,
-                   r.status AS race_status,r.actual_release_at,l.user_id
+                   r.status AS race_status,r.actual_release_at,r.scheduled_end_at,l.user_id
             FROM race_entries e JOIN races r ON r.id=e.race_id
             JOIN lofts l ON l.id=e.loft_id WHERE e.id=:entry FOR UPDATE OF e
         """), {"entry":payload.entry_id}).mappings().first()
@@ -200,6 +201,7 @@ def submit_qr_scan(payload: QRScanRequest, actor: dict = Depends(current_user),
         now = transaction_time(db)
         if now <= entry["actual_release_at"]:
             raise HTTPException(409, "Race has not been released")
+        require_open_clocking(entry["scheduled_end_at"], now)
         try:
             db.execute(text("""INSERT INTO clocking_events(id,entry_id,method,qr_token_id,submitted_by,
                 idempotency_key,recorded_at,status,metadata) VALUES (:id,:entry,'QR',:qr,:actor,:key,:recorded,
@@ -285,7 +287,7 @@ def simulate_rfid(payload: RFIDSimulatorRequest, actor: dict = Depends(require_a
     with db.begin():
         check_race_admin(db, actor, payload.race_id)
         race = db.execute(text("""
-            SELECT status,actual_release_at FROM races WHERE id=:race FOR UPDATE
+            SELECT status,actual_release_at,scheduled_end_at FROM races WHERE id=:race FOR UPDATE
         """), {"race":payload.race_id}).mappings().first()
         if not race or race["status"] != "active" or race["actual_release_at"] is None:
             raise HTTPException(409, "Race is not active")
@@ -316,6 +318,7 @@ def simulate_rfid(payload: RFIDSimulatorRequest, actor: dict = Depends(require_a
         now = transaction_time(db)
         if now <= race["actual_release_at"]:
             raise HTTPException(409, "Race has not been released")
+        require_open_clocking(race["scheduled_end_at"], now)
         db.execute(text("""
             INSERT INTO clocking_events(id,entry_id,method,device_id,submitted_by,
                 idempotency_key,recorded_at,status,metadata)

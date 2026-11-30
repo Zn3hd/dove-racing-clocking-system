@@ -30,8 +30,27 @@ ENTRIES = [dict(entry_id=f'entry-{i}', pigeon_id=f'pigeon-{i}', loft_id=f'loft-{
                ('Northern Loft', 480.12)], 1)]
 
 
+def schedule_data():
+    now = datetime.now(timezone.utc)
+    return dict(race_id=RACE, race_name=RACES[0]['name'], status='active',
+                scheduled_release_at='2026-11-16T22:00:00+00:00',
+                scheduled_end_at=(now + timedelta(hours=6)).isoformat(),
+                actual_release_at='2026-11-16T22:00:00+00:00', closed_at=None,
+                race_director=dict(id='director-demo', full_name='Demo race director'),
+                start_window_opens_at='2026-11-16T21:30:00+00:00',
+                start_window_closes_at='2026-11-16T22:30:00+00:00', start_window_minutes=30,
+                server_time=now.isoformat(), can_start=False, can_reschedule=True,
+                can_assign_director=False, is_race_official=True,
+                changes=[dict(changed_at='2026-11-17T01:00:00+00:00', race_status='active',
+                              reason='Headwind, birds are late', changed_by_name='Demo chairman',
+                              previous_release_at='2026-11-16T22:00:00+00:00',
+                              new_release_at='2026-11-16T22:00:00+00:00',
+                              previous_end_at='2026-11-17T06:00:00+00:00',
+                              new_end_at=(now + timedelta(hours=6)).isoformat())])
+
+
 def live_data():
-    return dict(race_id=RACE, race_name=RACES[0]['name'], race_status='active',
+    return dict(race_id=RACE, schedule=schedule_data(), race_name=RACES[0]['name'], race_status='active',
                 release_at='2026-11-16T22:00:00+00:00', official=False,
                 registered_entries=120, arrived_entries=len(ENTRIES), active_participants=24,
                 speed_unit='m/min', updated_at=datetime.now(timezone.utc).isoformat(),
@@ -115,6 +134,8 @@ class PreviewHandler(SimpleHTTPRequestHandler):
             return
         if path == '/races':
             data = RACES
+        elif path == f'/races/{RACE}/schedule':
+            data = schedule_data()
         elif path == f'/races/{RACE}/map':
             data = map_data()
         elif path == f'/races/{RACE}/live' or path == f'/member/races/{RACE}/standings':

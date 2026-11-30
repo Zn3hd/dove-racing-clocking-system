@@ -10,7 +10,8 @@ Runs a complete race through the public API and checks the results:
   security  wrong device token, cross-account and wrong-role requests
   review    approve clean events, reject flagged ones
   results   leaderboard speeds re-calculated independently, ranks, flags
-  close     close the race; official finalization is expected to stay disabled
+  schedule  reschedule rules, early close refused, end extended, automatic close
+            at the scheduled end; official finalization is expected to stay disabled
 
 Uses only the Python standard library. Every record it creates is prefixed
 "Mock <run id>" and stays in the database (the API has no delete endpoints),
@@ -266,12 +267,24 @@ class MockRace:
     def race(self) -> None:
         section("Race")
         lat, lon = self.args.release_lat, self.args.release_lon
+        created = datetime.now(timezone.utc)
+        release = created + timedelta(minutes=2)
+        self.scheduled_end = created + timedelta(minutes=self.args.race_minutes)
         race = self.api.ok("POST", "/races", {
             "club_id": self.club_id, "name": self.label("Race"), "release_latitude": lat,
             "release_longitude": lon, "minimum_speed_mpm": 500, "maximum_speed_mpm": 3000,
-            "guest_ranking_mode": "separate"}, token=self.admin)
+            "guest_ranking_mode": "separate", "scheduled_release_at": release.isoformat(),
+            "scheduled_end_at": self.scheduled_end.isoformat()}, token=self.admin)
         self.race_id = race["id"]
         self.api.ok("POST", f"/races/{self.race_id}/open", token=self.admin)
+        # Once registration is open, a schedule change needs a reason.
+        moved = {"scheduled_release_at": (release + timedelta(minutes=1)).isoformat(),
+                 "scheduled_end_at": self.scheduled_end.isoformat()}
+        no_reason = self.api.call("PUT", f"/races/{self.race_id}/schedule", moved, token=self.admin)[0]
+        with_reason = self.api.call("PUT", f"/races/{self.race_id}/schedule",
+                                    {**moved, "reason": "Mock race: release moved one minute"}, token=self.admin)[0]
+        self.r.check("Reschedule after opening needs a reason", no_reason == 422 and with_reason == 200,
+                     f"without reason {no_reason}, with reason {with_reason}")
         for loft in self.lofts:
             method = "QR" if loft["role"] == "guest" else "RFID"
             for pigeon in loft["pigeons"]:
@@ -503,8 +516,30 @@ class MockRace:
 
     def close(self) -> None:
         section("Close")
-        closed = self.api.call("POST", f"/races/{self.race_id}/close", token=self.admin)
-        self.r.check("Race closed", closed[0] == 200, f"status {closed[0]}")
+        early = self.api.call("POST", f"/races/{self.race_id}/close", token=self.admin)
+        self.r.check("Early close refused while a pigeon has not arrived", early[0] == 409,
+                     f"status {early[0]}")
+        schedule = self.api.ok("GET", f"/races/{self.race_id}/schedule", token=self.admin)
+        current_end = parse_time(schedule["scheduled_end_at"])
+        body = lambda end, reason: {"scheduled_release_at": schedule["scheduled_release_at"],
+                                    "scheduled_end_at": end.isoformat(), "reason": reason}
+        shorter = self.api.call("PUT", f"/races/{self.race_id}/schedule",
+                                body(current_end - timedelta(seconds=30), "Mock race: try to shorten"), token=self.admin)[0]
+        longer = self.api.call("PUT", f"/races/{self.race_id}/schedule",
+                               body(current_end + timedelta(seconds=30), "Mock race: extend thirty seconds"), token=self.admin)[0]
+        self.r.check("During the race the end can be extended but not shortened",
+                     shorter == 409 and longer == 200, f"shorten {shorter}, extend {longer}")
+        self.scheduled_end = current_end + timedelta(seconds=30)
+        wait = (self.scheduled_end - self.server_now()).total_seconds() + 3
+        if wait > 0:
+            print(f"  ... waiting {wait:.0f}s for the scheduled race end", flush=True)
+            time.sleep(wait)
+        live = self.api.ok("GET", f"/races/{self.race_id}/live", token=self.admin)
+        self.r.check("Race closed automatically at the scheduled end", live["race_status"] == "closed",
+                     f"status {live['race_status']}")
+        loft = next(l for l in self.lofts if l["role"] == "member" and l["kind"] == "normal")
+        late = self.arrival(loft["device"], loft["pigeons"][0]["uid"])[0]
+        self.r.check("Arrival after the race end is refused", late == 409, f"status {late}")
         final = self.api.call("POST", f"/races/{self.race_id}/finalize", token=self.admin)
         self.r.info("Official finalization",
                     "disabled by design (409), as expected" if final[0] == 409
@@ -531,6 +566,8 @@ def main() -> int:
                         help="seconds after release when the arrival burst happens")
     parser.add_argument("--offline-delay", type=float, default=20,
                         help="seconds the offline reader stays disconnected after the burst")
+    parser.add_argument("--race-minutes", type=float, default=6,
+                        help="scheduled race end, minutes after the race is created; the run waits for it")
     parser.add_argument("--release-lat", type=float, default=9.7860)
     parser.add_argument("--release-lon", type=float, default=125.4890)
     parser.add_argument("--timeout", type=float, default=90,

@@ -17,11 +17,40 @@ class RaceCreate(ValidationPolicy):
     display_speed_unit: Literal["m/min","m/s","km/h"] = "m/min"
     guest_ranking_mode: Literal["separate","combined"] = "separate"
 
+    scheduled_end_at: datetime | None = None
+    race_director_id: UUID | None = None
+
     @model_validator(mode='after')
     def ordered_speed_limits(self):
         if self.maximum_speed_mpm <= self.minimum_speed_mpm:
             raise ValueError('Maximum speed must exceed minimum speed')
+        check_schedule(self.scheduled_release_at, self.scheduled_end_at)
         return self
+
+
+def check_schedule(release, end):
+    for value in (release, end):
+        if value is not None and (value.tzinfo is None or value.utcoffset() is None):
+            raise ValueError('Schedule times must include a timezone')
+    if release is not None and end is not None and end <= release:
+        raise ValueError('The race end must be after the release time')
+
+
+class RaceSchedule(BaseModel):
+    scheduled_release_at: datetime
+    scheduled_end_at: datetime
+    reason: str | None = Field(default=None, max_length=1000)
+
+    @model_validator(mode='after')
+    def ordered(self):
+        check_schedule(self.scheduled_release_at, self.scheduled_end_at)
+        if self.reason is not None:
+            self.reason = self.reason.strip() or None
+        return self
+
+
+class RaceDirector(BaseModel):
+    user_id: UUID | None = None
 
 class EntryCreate(BaseModel):
     pigeon_id: UUID

@@ -17,13 +17,24 @@ router = APIRouter(prefix="/races", tags=["finalization"])
 def close_race(race_id: UUID, db: Session = Depends(get_db),
                actor: dict = Depends(require_race_admin)):
     with db.begin():
-        status = db.execute(text("SELECT status FROM races WHERE id=:id FOR UPDATE"),
-                            {"id":race_id}).scalar_one_or_none()
-        if status is None:
+        race = db.execute(text("SELECT status,scheduled_end_at FROM races WHERE id=:id FOR UPDATE"),
+                          {"id":race_id}).mappings().first()
+        if race is None:
             raise HTTPException(404, "Race not found")
-        if status != "active":
+        if race["status"] != "active":
             raise HTTPException(409, "Only active races may be closed")
-        db.execute(text("UPDATE races SET status='closed' WHERE id=:id"), {"id":race_id})
+        if race["scheduled_end_at"] is not None:
+            # Closing early could cut out pigeons still flying, so it is allowed only
+            # when every registered entry already has an arrival that was not rejected.
+            waiting = db.execute(text("""SELECT count(*) FROM race_entries e
+                WHERE e.race_id=:race AND e.status='registered' AND NOT EXISTS(
+                    SELECT 1 FROM clocking_events c WHERE c.entry_id=e.id AND c.status IN ('pending','valid')
+                      AND NOT EXISTS(SELECT 1 FROM clocking_reviews r WHERE r.event_id=c.id AND r.decision='reject'))"""),
+                {"race": race_id}).scalar_one()
+            if waiting:
+                raise HTTPException(409, f"{waiting} registered pigeon(s) have not arrived. The race closes "
+                                         "automatically at its scheduled end; extend the end if needed.")
+        db.execute(text("UPDATE races SET status='closed',closed_at=now() WHERE id=:id"), {"id":race_id})
         db.execute(text("""
             INSERT INTO audit_logs(actor_id,action,entity_type,entity_id)
             VALUES (:actor,'race.closed','race',:race)

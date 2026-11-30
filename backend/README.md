@@ -178,7 +178,8 @@ claims, an offline-buffered reader upload, message replays, a too-fast and a
 below-minimum pigeon, plus access-control checks. It reviews the arrivals,
 re-calculates every speed independently, checks ranking and flags, closes the
 race and expects official finalization to remain disabled. It exits non-zero
-if any check fails and takes about two minutes.
+if any check fails and takes about seven minutes, because it waits for the scheduled race end
+to check that clocking closes automatically.
 
 Everything it creates is named `Mock <run id> ...` and stays in the database,
 because the API has no delete endpoints. Run it only against a test database.

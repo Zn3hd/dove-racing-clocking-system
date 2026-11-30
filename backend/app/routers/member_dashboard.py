@@ -2,6 +2,7 @@
 from fastapi import APIRouter, Depends, HTTPException
 from uuid import UUID
 from .results_preview import live_snapshot
+from ..race_schedule import close_expired_races
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
@@ -73,6 +74,7 @@ def member_race_standings(race_id: UUID, db: Session = Depends(get_db),
     """), {"race":race_id,"owner":actor["id"]}).first()
     if not allowed:
         raise HTTPException(404, "Race not found")
+    close_expired_races(race_id)
     preview = live_snapshot(db, race_id, include_simulated=False)
     fields = ("official_ring_number","owner_name","arrival_at","arrival_order",
               "rank","leaderboard","distance_meters","flight_duration_seconds",
@@ -80,7 +82,7 @@ def member_race_standings(race_id: UUID, db: Session = Depends(get_db),
               "capture_mode","clocking_method")
     return {
         "race_id": race_id, "race_name": preview["race_name"],
-        "race_status": preview["race_status"], "official": False,
+        "race_status": preview["race_status"], "official": False, "schedule": preview["schedule"],
         "speed_unit": preview["speed_unit"], "release_at": preview["release_at"],
         "registered_entries": preview["registered_entries"],
         "active_participants": preview["active_participants"],

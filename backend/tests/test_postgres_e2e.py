@@ -13,6 +13,12 @@ from sqlalchemy import create_engine, text
 from app.main import app
 from app.auth import hash_password, issue_token
 
+def schedule(release_in=timedelta(minutes=5), length=timedelta(days=1)):
+    """Race schedule fields: release soon (inside the start window), end a day later."""
+    release = datetime.now(timezone.utc) + release_in
+    return {"scheduled_release_at": release.isoformat(), "scheduled_end_at": (release + length).isoformat()}
+
+
 pytestmark = pytest.mark.skipif(
     not os.getenv("TEST_DATABASE_URL"), reason="TEST_DATABASE_URL required for PostgreSQL integration tests"
 )
@@ -149,7 +155,7 @@ def test_race_club_isolation_and_legacy_ownership(scenario):
     created = client.post("/clubs", headers=admin, json={"name": "Race Test Club"})
     assert created.status_code == 201, created.text
     club = created.json()["id"]
-    race_payload = {"name": "Scoped race", "release_latitude": 10, "release_longitude": 125.6}
+    race_payload = {**schedule(), "name": "Scoped race", "release_latitude": 10, "release_longitude": 125.6}
     assert client.post("/races", headers=outsider, json=race_payload).status_code == 403
     scoped = client.post("/races", headers=admin, json=race_payload)
     assert scoped.status_code == 201, scoped.text
@@ -291,7 +297,7 @@ def test_complete_club_guest_race_with_physical_review(scenario):
         bird = c.post("/pigeons", headers=admin, json=bird_payload)
         assert bird.status_code == 201, bird.text
         birds.append((uid, bird.json()["id"], ring))
-    race_response = c.post("/races", headers=admin, json={"club_id": club,
+    race_response = c.post("/races", headers=admin, json={**schedule(),"club_id": club,
         "name": "Complete Guest Workflow", "release_latitude": 10,
         "release_longitude": 125.6, "minimum_speed_mpm": 0})
     assert race_response.status_code == 201, race_response.text
@@ -559,7 +565,7 @@ def test_suspicious_clocking_validation_and_simulator_guards(scenario):
     s = scenario
     c = s['client']
     admin = s['headers'](s['admin'])
-    created = c.post('/races', headers=admin, json={'name': 'Validation Race',
+    created = c.post('/races', headers=admin, json={**schedule(),'name': 'Validation Race',
         'release_latitude': 10, 'release_longitude': 125.6, 'maximum_speed_mpm': 2000})
     assert created.status_code == 201
     race = created.json()['id']
@@ -702,7 +708,7 @@ def test_member_gps_loft_verification_and_distance_snapshot(scenario):
 def make_race(s):
     c=s["client"]
     headers=s["headers"](s["admin"])
-    race=c.post("/races",headers=headers,json={
+    race=c.post("/races",headers=headers,json={**schedule(),**schedule(),
         "name":"Postgres Integration Race","release_latitude":10.0,
         "release_longitude":125.6})
     assert race.status_code==201, race.text

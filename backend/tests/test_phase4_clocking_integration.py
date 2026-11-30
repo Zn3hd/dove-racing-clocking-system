@@ -60,7 +60,9 @@ def test_qr_new_submission_rejected_after_race_close(scenario):
                     json={"entry_id": entry})
     assert issued.status_code == 201, issued.text
     assert c.post(f"/races/{race}/activate", headers=admin).status_code == 200
-    assert c.post(f"/races/{race}/close", headers=admin).status_code == 200
+    with s["engine"].begin() as db:  # The scheduled end passes.
+        db.execute(text("""UPDATE races SET scheduled_release_at=now()-interval '2 hours',
+            scheduled_end_at=now()-interval '1 second' WHERE id=:id"""), {"id": race})
     response = c.post("/clocking/qr/scans", headers=guest, json={
         "entry_id": entry, "token": issued.json()["token"],
         "idempotency_key": str(uuid4()),

@@ -19,6 +19,7 @@ from ..club_access import check_loft_admin, check_race_admin
 from ..database import get_db
 from ..rate_limits import consume
 from .results_preview import live_snapshot
+from ..race_schedule import close_expired_races
 
 router = APIRouter(tags=["race-map"])
 
@@ -125,6 +126,7 @@ def podium(snapshot: dict) -> dict:
 @router.get("/races/{race_id}/map")
 def race_map(race_id: UUID, actor: dict = Depends(current_user), db: Session = Depends(get_db)):
     include_simulated = race_viewer(db, actor, race_id)
+    close_expired_races(race_id)
     race = db.execute(text("""
         SELECT id,name,status,release_latitude,release_longitude,actual_release_at,
                display_speed_unit,guest_ranking_mode FROM races WHERE id=:id
@@ -166,7 +168,7 @@ def race_map(race_id: UUID, actor: dict = Depends(current_user), db: Session = D
                  "release_latitude": float(race["release_latitude"]),
                  "release_longitude": float(race["release_longitude"]),
                  "release_at": race["actual_release_at"], "speed_unit": race["display_speed_unit"],
-                 "ranking_mode": race["guest_ranking_mode"]},
+                 "ranking_mode": race["guest_ranking_mode"], "schedule": snapshot["schedule"]},
         "lofts": list(lofts.values()),
         "podium": podium(snapshot),
         "includes_simulated": include_simulated,
