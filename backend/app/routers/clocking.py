@@ -21,7 +21,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from ..auth import current_user, require_admin
-from ..database import get_db
+from ..database import get_db, transaction_time
 from ..rate_limits import consume, scan_ip
 from ..club_access import check_race_admin, require_race_admin, require_event_admin, check_entry_membership
 
@@ -197,7 +197,7 @@ def submit_qr_scan(payload: QRScanRequest, actor: dict = Depends(current_user),
             {'hash': token_hash(payload.token), 'pigeon': entry['pigeon_id'], 'race': entry['race_id']}).scalar_one_or_none()
         if qr is None:
             raise HTTPException(401, 'Invalid or expired clocking token')
-        now = datetime.now(timezone.utc)
+        now = transaction_time(db)
         if now <= entry["actual_release_at"]:
             raise HTTPException(409, "Race has not been released")
         try:
@@ -313,7 +313,7 @@ def simulate_rfid(payload: RFIDSimulatorRequest, actor: dict = Depends(require_a
                     or existing["submitted_by"] != actor["id"]):
                 raise HTTPException(409, "Idempotency key already used")
             return {"event_id":existing["id"],"status":existing["status"],"duplicate_request":True}
-        now = datetime.now(timezone.utc)
+        now = transaction_time(db)
         if now <= race["actual_release_at"]:
             raise HTTPException(409, "Race has not been released")
         db.execute(text("""
