@@ -100,7 +100,8 @@ def test_member_login_private_pigeons_and_expired_session(live_server):
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
             assert page.evaluate("localStorage.length + sessionStorage.length") == 0
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
-            assert page.locator("#workspace button").all_text_contents() == ["Refresh"]
+            # The race map only adds buttons that open loft profiles; no other actions.
+            assert page.locator("#workspace button:not(#race-map button)").all_text_contents() == ["Refresh"]
 
             # A real API 401 invalidates the browser's in-memory session.
             page.route("**/member/overview", lambda route: route.fulfill(

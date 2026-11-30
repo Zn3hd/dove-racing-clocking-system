@@ -16,7 +16,7 @@
 .race-map-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
 .race-map-head h2 { margin: 0 0 4px; font-size: var(--text-xl, 22px); }
 .race-map-head p { margin: 0; font-size: var(--text-sm, 14px); }
-.race-map-status { font-size: var(--text-xs, 13px); color: var(--muted, #5d6a82); white-space: nowrap; }
+.race-map-status { font-size: var(--text-xs, 13px); color: var(--muted, #5d6a82); min-width: 0; overflow-wrap: anywhere; text-align: right; }
 
 /* Winner / leader banner */
 .race-winner {
@@ -181,6 +181,7 @@
 @media (max-width: 760px) {
   .race-map-panel { padding: 16px; border-radius: 12px; }
   .race-map-head { flex-direction: column; gap: 4px; }
+  .race-map-status { text-align: left; }
   .race-podium { grid-template-columns: 1fr; }
   .podium-gold, .podium-silver, .podium-bronze { order: 0; padding-top: 16px; }
   .podium-card { grid-template-columns: auto minmax(0, 1fr); column-gap: 12px; align-items: center; }

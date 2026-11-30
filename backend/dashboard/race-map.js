@@ -152,6 +152,7 @@
       try {
         const data = await (await this.request("/races/" + encodeURIComponent(raceId) + "/map")).json();
         if (version !== this.version) return;
+        if (!data || !data.race || !data.podium || !Array.isArray(data.lofts)) throw new Error("unexpected response");
         this.data = data;
         this.render(data);
         this.status.textContent = "Updated " + new Date().toLocaleTimeString();
