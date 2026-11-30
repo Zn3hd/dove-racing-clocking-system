@@ -1,0 +1,45 @@
+name: Mock race
+
+# Runs backend/scripts/mock_race.py against the test deployment.
+# Needs repository secrets MOCK_ADMIN_EMAIL and MOCK_ADMIN_PASSWORD.
+# Creates "Mock <run id>" records that stay in that database: test deployments only.
+
+on:
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: API base URL
+        default: https://dove-racing-clocking-system.onrender.com
+  push:
+    branches: [test/mock-race-script]
+    paths:
+      - backend/scripts/mock_race.py
+      - .github/workflows/mock-race.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mock-race
+  cancel-in-progress: false
+
+jobs:
+  mock-race:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Run mock race
+        env:
+          MOCK_ADMIN_EMAIL: ${{ secrets.MOCK_ADMIN_EMAIL }}
+          MOCK_ADMIN_PASSWORD: ${{ secrets.MOCK_ADMIN_PASSWORD }}
+          BASE_URL: ${{ inputs.base_url || 'https://dove-racing-clocking-system.onrender.com' }}
+        run: |
+          if [ -z "$MOCK_ADMIN_EMAIL" ] || [ -z "$MOCK_ADMIN_PASSWORD" ]; then
+            echo "::error::Add repository secrets MOCK_ADMIN_EMAIL and MOCK_ADMIN_PASSWORD, then re-run."
+            exit 1
+          fi
+          python -u backend/scripts/mock_race.py "$BASE_URL" --timeout 120
