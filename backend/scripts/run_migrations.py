@@ -24,7 +24,8 @@ def migration_sql(text: str) -> str:
 
 
 def main() -> None:
-    url = os.environ.get("DATABASE_URL", "")
+    # Values pasted into hosting dashboards often carry a trailing newline.
+    url = os.environ.get("DATABASE_URL", "").strip()
     if not url.startswith(("postgresql://", "postgres://", "postgresql+psycopg://")):
         raise SystemExit("DATABASE_URL must be a PostgreSQL connection string")
     url = url.replace("postgresql+psycopg://", "postgresql://", 1)
