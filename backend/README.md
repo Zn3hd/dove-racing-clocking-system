@@ -161,3 +161,27 @@ Migration 016 adds owner-bound, hashed, one-use invitations. Administrators issu
 atomically while rotating the device credential. Manual rotation/revocation
 cancels outstanding invitations. Monitoring reports invitation status without
 returning codes or credentials. See [owner phone reader guide](../docs/mobile-owner-reader-guide.md).
+
+## Mock race (end-to-end check against a running API)
+
+`scripts/mock_race.py` runs a complete race through the public API and checks
+the results. It uses only the Python standard library, so it runs anywhere
+Python 3.10+ is installed:
+
+```sh
+MOCK_ADMIN_EMAIL=... MOCK_ADMIN_PASSWORD=... python scripts/mock_race.py https://your-test-api.example
+```
+
+It creates members, guests, lofts, pigeons, RFID rings and simulator readers,
+then runs a race: a burst of simultaneous reader arrivals, guest QR and mobile
+claims, an offline-buffered reader upload, message replays, a too-fast and a
+below-minimum pigeon, plus access-control checks. It reviews the arrivals,
+re-calculates every speed independently, checks ranking and flags, closes the
+race and expects official finalization to remain disabled. It exits non-zero
+if any check fails and takes about two minutes.
+
+Everything it creates is named `Mock <run id> ...` and stays in the database,
+because the API has no delete endpoints. Run it only against a test database.
+Its reader tokens are revoked at the end. The admin must be a club
+administrator; on an empty test database pass `--create-club`. See `--help`
+for the number of lofts and pigeons, timing and release point.
