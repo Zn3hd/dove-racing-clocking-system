@@ -4,7 +4,7 @@ let quickScanPanel = null, raceMapView = null, memberCountdown = null, directorP
 const feedCall = (method, path, body) => request(path, { method, ...(body !== undefined ? { body: JSON.stringify(body) } : {}) });
 const feedRaw = async (path, options = {}) => { const r = await fetch(path, { ...options, cache: "no-store", credentials: "omit", headers: { ...(options.headers || {}), Authorization: "Bearer " + token } }); if (!r.ok) { let d = "Request failed (" + r.status + ")"; try { const b = await r.clone().json(); if (typeof b.detail === "string") d = b.detail; } catch {} throw new Error(d); } return r; };
 const feed = () => raceFeed || (window.FeedMessages ? (raceFeed = new window.FeedMessages.RaceFeed($("race-feed"), feedCall, feedRaw)) : null);
-const quickScan = () => quickScanPanel || (window.QuickScan && window.QRClocking ? (quickScanPanel = new window.QuickScan($("quick-scan"), feedCall)) : null);
+const quickScan = () => quickScanPanel || (window.QuickScan && window.QRClocking ? (quickScanPanel = new window.QuickScan($("quick-scan"), feedCall, $("workspace"))) : null);
 const messages = () => messagesPanel || (window.FeedMessages ? (messagesPanel = new window.FeedMessages.Chat(feedCall)) : null);
 const registration = () => registrationPanel || (window.Registration ? (registrationPanel = window.Registration.create($("registration"),
   (method, path, body) => request(path, { method, ...(body !== undefined ? { body: JSON.stringify(body) } : {}) }))) : null);
