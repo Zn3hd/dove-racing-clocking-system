@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Help · Pigeon Racing</title>
+  <link rel="stylesheet" href="/dashboard/theme.css">
+  <link rel="stylesheet" href="/dashboard/help.css">
+  <script src="/dashboard/help.js" defer></script>
+</head>
+<body data-surface="help">
+  <a class="skip-link" href="#help-main">Skip to content</a>
+  <main class="help-shell" id="help-main" tabindex="-1">
+    <header class="help-header">
+      <div><a class="help-brand" href="/dashboard/">Pigeon Racing</a><h1>Help</h1></div>
+      <span class="help-version">Version <strong class="app-version">…</strong></span>
+    </header>
+    <nav class="help-nav" aria-label="Help topics">
+      <a href="#start">Getting started</a><a href="#admin">Chairman and officials</a><a href="#director">Race director</a>
+      <a href="#member">Members</a><a href="#guest">Guests</a><a href="#timing">How timing works</a><a href="#whats-new">What's new</a>
+    </nav>
+
+    <section id="start" class="help-section">
+      <h2>Getting started</h2>
+      <ul>
+        <li><strong>Officials</strong> (chairman, president) sign in on the <a href="/dashboard/">Administrator</a> page.</li>
+        <li><strong>Members</strong> sign in on the <a href="/dashboard/member.html">Member</a> page.</li>
+        <li><strong>Guests</strong>, and members who clock with QR, use the <a href="/dashboard/scan.html">QR clocking</a> page.</li>
+        <li>Accounts are created by the club. Refreshing or closing the page signs you out; sessions last up to 12 hours.</li>
+        <li>All results are <strong>provisional</strong>. Official finalization is not enabled yet.</li>
+      </ul>
+    </section>
+
+    <section id="admin" class="help-section">
+      <h2>Chairman and officials</h2>
+      <h3>Club and members</h3>
+      <ol>
+        <li><strong>Members</strong>: add members and guests, then <strong>GPS</strong> to record each loft. Use the phone's location only while standing at that loft, check it, then verify it.</li>
+        <li>A loft profile shows how its location was captured. Anything less accurate than ±100 m is flagged; check it in person.</li>
+      </ol>
+      <h3>Rings and registration</h3>
+      <ol>
+        <li><strong>Race operations → Club rings and registration requests → Create ring labels</strong>. Print the label sheet before closing it: label codes are shown once.</li>
+        <li><strong>Link an RFID chip</strong>: scan the ring label with a USB QR scanner, then read the chip with the club's reader.</li>
+        <li>Approve or reject pigeon registrations and race entry requests in the queue. Rejections need a reason the owner will see.</li>
+      </ol>
+      <h3>Running a race</h3>
+      <ol>
+        <li><strong>Create a race</strong> with its release point, release date and time, race end, and optionally a <strong>race director</strong> (only the chairman chooses the director).</li>
+        <li><strong>Open registration</strong>. The schedule then locks: changes need a reason that everyone sees.</li>
+        <li><strong>Start race</strong> at the release, within 30 minutes of the scheduled time. Only the chairman or the race director can press it.</li>
+        <li>Clocking closes <strong>automatically</strong> at the race end. <em>Close early</em> works only when every registered pigeon has arrived. If birds are late, extend the end with a reason.</li>
+        <li>Review arrivals under <strong>Arrival evidence review</strong>. Unreviewed QR scans do not rank.</li>
+        <li>The <strong>Live race</strong> page shows the countdown, standings, podium and map, the race feed (you can hide comments with a reason) and your messages.</li>
+      </ol>
+    </section>
+
+    <section id="director" class="help-section">
+      <h2>Race director</h2>
+      <ol>
+        <li>The chairman assigns you to a race. On the <a href="/dashboard/member.html">Member</a> page, <strong>Races you direct</strong> shows the countdown.</li>
+        <li>At the release site, press <strong>Start race now</strong> the moment the pigeons are released. It works within 30 minutes of the scheduled release.</li>
+        <li>Delayed? Use <strong>Reschedule</strong> before starting. After the start you can only <strong>extend</strong> the race end. Every change needs a reason and is shown to all members.</li>
+      </ol>
+    </section>
+
+    <section id="member" class="help-section">
+      <h2>Members</h2>
+      <ol>
+        <li><strong>Register a pigeon</strong>: Race day page → Register pigeons and races → scan the ring's QR label → Request registration. The club approves it.</li>
+        <li><strong>Enter a race</strong>: choose an open race, your pigeon and <em>QR scan</em> or <em>RFID ring</em>. The club approves the entry.</li>
+        <li>On race day, follow the countdown, the podium, the map and loft profiles, and the race feed. Use <strong>Messages</strong> to contact other members or officials privately.</li>
+        <li>Clocking with QR? Use the <a href="/dashboard/scan.html">QR clocking</a> page; you can scan first and sign in after.</li>
+        <li>Add a photo of your loft from your loft profile. Location data inside the photo is removed.</li>
+      </ol>
+    </section>
+
+    <section id="guest" class="help-section">
+      <h2>Guests</h2>
+      <ol>
+        <li>When your pigeon arrives, open <a href="/dashboard/scan.html">QR clocking</a> and press <strong>Scan arrival with camera</strong>. No need to sign in first.</li>
+        <li>The time is recorded at the scan. <strong>Sign in within 10 minutes</strong> to confirm it, or it will not count.</li>
+        <li>After signing in you can register pigeons by their ring label, request race entries, read and post in the race feed, and send messages.</li>
+      </ol>
+    </section>
+
+    <section id="timing" class="help-section">
+      <h2>How timing works</h2>
+      <ul>
+        <li>An arrival is timed when the <strong>server receives</strong> it, not by the phone or reader clock.</li>
+        <li>A reader that was offline uploads its scans later; they are marked as buffered evidence and timed when received.</li>
+        <li>Speed = race distance ÷ time since the recorded release. Ranks use full precision; ties share a rank.</li>
+        <li>Members and guests rank on separate leaderboards when the race uses separate ranking. A member's QR bird stays on the member leaderboard, labelled "QR scan".</li>
+        <li>Arrivals after the race end are refused. Too-fast arrivals are flagged for review.</li>
+      </ul>
+    </section>
+
+    <section id="whats-new" class="help-section">
+      <h2>What's new</h2>
+      <div id="release-notes"><p class="muted">Loading release notes…</p></div>
+    </section>
+  </main>
+</body>
+</html>
