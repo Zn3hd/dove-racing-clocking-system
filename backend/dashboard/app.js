@@ -248,6 +248,7 @@ $("#login-form").addEventListener("submit", async (event) => {
       signOut("This workspace requires a chairman or president account.");
       return;
     }
+    state.role = user.role;
     scheduleSession(credentials.expires_in);
     form.reset();
     $("#account-name").textContent = user.full_name;
@@ -399,7 +400,11 @@ function renderInsights(data) {
   }
 }
 $("#insight-leader-mode").addEventListener("change", () => { if (insightSnapshot) renderInsights(insightSnapshot); });
-let raceMapView = null;
+let raceMapView = null, raceCountdown = null;
+function countdown() {
+  if (!raceCountdown && window.RaceSchedule) raceCountdown = new window.RaceSchedule.Countdown($("#race-countdown"));
+  return raceCountdown;
+}
 function raceMap() {
   if (!raceMapView && window.RaceMap) raceMapView = window.RaceMap.create($("#race-map"), { token: () => state.token });
   return raceMapView;
@@ -407,6 +412,8 @@ function raceMap() {
 function resetLive(text) {
   window.CommandCenter?.reset();
   raceMapView?.clear();
+  raceCountdown?.clear();
+  $("#race-schedule-notice").replaceChildren();
   insightSnapshot = null;
   $("#telemetry-race").textContent = "Select a race";
   $("#telemetry-status").textContent = "—";
@@ -554,6 +561,9 @@ function renderLive(data) {
   $("#live-state").textContent = data.release_at ? "Waiting for eligible arrivals. Unreviewed operator/manual scans are excluded." : "This race has not been released.";
   window.CommandCenter?.update(data);
   raceMap()?.update(live.raceId);
+  countdown()?.set(data.schedule);
+  const notice = window.RaceSchedule?.latestNotice(data.schedule);
+  $("#race-schedule-notice").replaceChildren(...(notice ? [notice] : []));
   $("#live-feed-state").textContent = data.possibly_truncated ? "Showing the first 1,000 eligible entries" : "Connected · refreshes every 3 seconds";
 }
 

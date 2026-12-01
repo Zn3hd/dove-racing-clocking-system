@@ -7,6 +7,21 @@ gateway `0.1.0`. Official finalization remains disabled in every release.
 
 ## [Unreleased]
 
+### Race schedule, start roles and automatic end
+- Races have a scheduled release time and race end, set before registration opens and locked
+  afterwards. See `docs/race-schedule.md`.
+- Only the chairman or the race's **race director** (chosen by the chairman) can start a race, and only within 30
+  minutes of the scheduled release. Directors who are members get a **Races you direct** panel
+  with a Start button on the member Race day page.
+- Clocking closes automatically at the race end; later arrivals are refused. Closing early is
+  allowed only when every registered pigeon has arrived.
+- Rescheduling needs a reason once registration is open; after the start the end can only be
+  extended. Every change is kept in a public schedule history and shown as a notice.
+- Live countdowns (release, clocking close) on the admin Live race page, the member Race day
+  page and the director panel, based on server time.
+- The mock race script checks the schedule rules and the automatic close (migration
+  `018_race_schedule.sql`).
+
 ### Race map, podium and loft profiles
 - New **Podium and race map** panel on the admin Live race and member Race day pages: winner or
   current leader, 1st–3rd podium (plus guest podium), and an OpenStreetMap map of the release

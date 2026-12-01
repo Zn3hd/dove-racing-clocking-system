@@ -88,6 +88,19 @@ def live_server(tmp_path):
             connection.execute(sql.SQL('DROP DATABASE {} WITH (FORCE)').format(sql.Identifier(database_name)))
 
 
+
+def schedule():
+    """Race schedule fields: release in five minutes (inside the start window), end a day later."""
+    from datetime import datetime, timedelta, timezone
+    release = datetime.now(timezone.utc) + timedelta(minutes=5)
+    return {'scheduled_release_at': release.isoformat(),
+            'scheduled_end_at': (release + timedelta(days=1)).isoformat()}
+
+LOCAL_INPUT = """(minutes) => { const d = new Date(Date.now() + minutes * 60000);
+  const p = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; }"""
+
+
 def ok(response, status=200):
     assert response.status_code == status, f'Unexpected API status {response.status_code} for {response.request.url.path}'
     return response.json()
@@ -158,6 +171,8 @@ def test_real_browser_guest_qr_to_reviewed_standings(live_server, capture):
             create.locator('[name=name]').fill(f'QR browser {capture}')
             create.locator('[name=release_latitude]').fill('10')
             create.locator('[name=release_longitude]').fill('125.6')
+            create.locator('[name=scheduled_release_at]').fill(admin.evaluate(LOCAL_INPUT, 5))
+            create.locator('[name=scheduled_end_at]').fill(admin.evaluate(LOCAL_INPUT, 24 * 60))
             with admin.expect_response(lambda r: r.url.endswith('/races') and r.request.method=='POST') as reply:
                 create.locator('button[type=submit]').click()
             assert reply.value.status == 201
@@ -210,6 +225,7 @@ def test_real_browser_guest_qr_to_reviewed_standings(live_server, capture):
             assert admin.locator('#ops-label-canvas').evaluate('(canvas)=>canvas.width') > 0
             admin.locator('#ops-label-close').click()
             assert admin.locator('#ops-label-canvas').evaluate('(canvas)=>canvas.width') == 0
+            admin.once('dialog', lambda dialog: dialog.accept())  # Start confirmation.
             admin.locator('#ops-release').click()
             expect(admin.locator('#ops-race-status')).to_contain_text('active')
             # Fixture clock only: avoid a 30-minute wall-clock wait. Event receipt is real.

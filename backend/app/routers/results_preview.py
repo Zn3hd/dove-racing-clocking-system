@@ -13,6 +13,7 @@ from ..club_access import require_race_admin
 from ..database import get_db
 from ..calculations import speed_mpm, convert_speed, leaderboard
 from ..race_operations import operations_summary
+from ..race_schedule import close_expired_races, schedule_summary
 
 router = APIRouter(prefix="/races", tags=["results-preview"])
 
@@ -25,6 +26,7 @@ def live_race(race_id: UUID, db: Session = Depends(get_db),
     Automatic is a device's declared capture mode, never hardware attestation.
     Unreviewed operator/unknown captures and manual claims are not auto-ranked.
     """
+    close_expired_races(race_id)
     return live_snapshot(db, race_id, include_simulated=True)
 
 
@@ -92,7 +94,9 @@ def live_snapshot(db, race_id, include_simulated: bool):
     snapshot_at = datetime.now(timezone.utc)
     real_arrivals = [row for row in rows if row['capture_mode'] != 'simulated']
     complete = len(rows) < 1000
-    return {'race_id': race_id, 'race_name': race['name'], 'race_status': race['status'],
+    schedule = schedule_summary(db, race_id)
+    return {'race_id': race_id, 'race_name': race['name'], 'race_status': schedule['status'],
+            'schedule': schedule,
             **operations_summary(db, race_id),
             'last_eligible_arrival_at': max((row['arrival_at'] for row in real_arrivals), default=None) if complete else None,
             'arrival_rate_per_minute': sum(snapshot_at-timedelta(minutes=5) < row['arrival_at'] <= snapshot_at

@@ -9,7 +9,7 @@ import psycopg
 import pytest
 from playwright.sync_api import expect, sync_playwright
 
-from qr_live import live_server, ok
+from qr_live import live_server, ok, schedule
 
 pytestmark = pytest.mark.skipif(
     not os.getenv("QR_AUDIT_DATABASE_URL"),
@@ -50,7 +50,7 @@ def test_member_login_private_pigeons_and_expired_session(live_server):
         "password": "Audit-chairman-password-2026",
     }))["access_token"]
     headers = {"Authorization": "Bearer " + admin_token}
-    race_id = ok(api.post("/races", headers=headers, json={
+    race_id = ok(api.post("/races", headers=headers, json={**schedule(),
         "name": "Member Browser Race", "release_latitude": 10,
         "release_longitude": 125.6,
     }), 201)["id"]
@@ -60,7 +60,7 @@ def test_member_login_private_pigeons_and_expired_session(live_server):
     })
     assert entry.status_code == 201, entry.text
 
-    second_race = ok(api.post("/races", headers=headers, json={
+    second_race = ok(api.post("/races", headers=headers, json={**schedule(),
         "name": "Second Browser Race", "release_latitude": 10,
         "release_longitude": 125.6,
     }), 201)["id"]

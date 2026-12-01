@@ -10,7 +10,7 @@ import subprocess
 
 import psycopg
 import pytest
-from qr_live import live_server, ok
+from qr_live import live_server, ok, schedule
 
 pytestmark = pytest.mark.skipif(not os.getenv('QR_AUDIT_DATABASE_URL'),
                               reason='Disposable localhost PostgreSQL required')
@@ -47,7 +47,7 @@ def test_mobile_queue_lost_ack_to_real_backend(live_server, mode):
     invitation = ok(api.post(f"/devices/{reader['id']}/enrollment", headers=headers), 201)['enrollment_code']
     credential = ok(api.post('/member/reader-enrollments/redeem', headers=member_headers,
         json={'code': invitation}))['device_token']
-    race = ok(api.post('/races', headers=headers, json={
+    race = ok(api.post('/races', headers=headers, json={**schedule(),
         'name': 'Mobile simulator test', 'release_latitude': 10, 'release_longitude': 125.6}), 201)['id']
     ok(api.post(f'/races/{race}/open', headers=headers))
     ok(api.post(f'/races/{race}/entries', headers=headers, json={

@@ -17,6 +17,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 from ..auth import require_admin
 from ..database import get_db, transaction_time
+from ..race_schedule import require_open_clocking
 from ..rate_limits import consume, device_ip
 from ..club_access import check_loft_admin, check_entry_membership
 
@@ -243,7 +244,7 @@ def receive_arrival(device_id: UUID,payload: GatewayArrival,
             return {"event_id":prior["event_id"],"duplicate_request":True,
                     "status":"pending","official_result_created":False}
         race=db.execute(text("""
-            SELECT status,actual_release_at FROM races WHERE id=:id
+            SELECT status,actual_release_at,scheduled_end_at FROM races WHERE id=:id
         """),{"id":payload.race_id}).mappings().first()
         if not race or race["status"]!="active" or race["actual_release_at"] is None:
             raise HTTPException(409,"Race not active")
@@ -259,6 +260,7 @@ def receive_arrival(device_id: UUID,payload: GatewayArrival,
         now=transaction_time(db)
         if now<=race["actual_release_at"]:
             raise HTTPException(409,"Race has not been released")
+        require_open_clocking(race["scheduled_end_at"], now)
         metadata=json.dumps({"gateway":"universal-python" if payload.adapter_type else "esp32-prototype",
                              "adapter_type":payload.adapter_type,"protocol":payload.protocol,
                              "capture_mode":payload.capture_mode or 'unknown',

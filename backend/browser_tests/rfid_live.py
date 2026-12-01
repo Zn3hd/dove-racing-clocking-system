@@ -17,7 +17,7 @@ from pigeon_gateway.adapters import KeyboardLines, Simulator
 from pigeon_gateway.config import Config
 from pigeon_gateway.queue import Queue
 from pigeon_gateway.sync import send_heartbeat, synchronize
-from qr_live import live_server, login_ui, ok
+from qr_live import live_server, login_ui, ok, schedule
 
 pytestmark = pytest.mark.skipif(not os.getenv('QR_AUDIT_DATABASE_URL'),
                               reason='Disposable localhost PostgreSQL required')
@@ -67,7 +67,7 @@ def test_reader_queue_restart_retry_and_browser_arrival(live_server, mode):
         'loft_id': loft['id'], 'device_identifier': 'Audit reader ' + mode,
         'reader_adapter': adapter, 'reader_protocol': 'ascii-newline-v1'}), 201)
     device_token = ok(api.post(f"/devices/{device['id']}/provision", headers=headers))['device_token']
-    race = ok(api.post('/races', headers=headers, json={
+    race = ok(api.post('/races', headers=headers, json={**schedule(),
         'name': 'RFID end-to-end ' + mode, 'release_latitude': 10,
         'release_longitude': 125.6}), 201)['id']
     ok(api.post(f'/races/{race}/open', headers=headers))

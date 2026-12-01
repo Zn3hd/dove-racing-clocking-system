@@ -11,10 +11,12 @@
   <link rel="stylesheet" href="/dashboard/command-center.css">
   <link rel="stylesheet" href="/dashboard/vendor/leaflet/leaflet.css">
   <link rel="stylesheet" href="/dashboard/race-map.css">
+  <link rel="stylesheet" href="/dashboard/race-schedule.css">
   <link rel="stylesheet" href="/dashboard/theme.css">
   <script src="/dashboard/interface.js" defer></script>
   <script src="/dashboard/vendor/leaflet/leaflet.js" defer></script>
   <script src="/dashboard/race-map.js" defer></script>
+  <script src="/dashboard/race-schedule.js" defer></script>
   <script src="/dashboard/app.js" defer></script>
   <script src="/dashboard/command-center.js" defer></script>
   <script src="/dashboard/operations.js" defer></script>
@@ -71,7 +73,7 @@
         </div>
         <section id="live-view" hidden aria-labelledby="live-heading">
           <header class="command-hero">
-            <div class="command-title"><div class="command-title-line"><h1 id="live-heading"><span id="race-hero-title">Select a race</span></h1><span id="live-status" class="command-status">—</span></div><p id="race-hero-subtitle" class="muted">Waiting for race details</p></div>
+            <div class="command-title"><div class="command-title-line"><h1 id="live-heading"><span id="race-hero-title">Select a race</span></h1><span id="live-status" class="command-status">—</span></div><p id="race-hero-subtitle" class="muted">Waiting for race details</p><div id="race-countdown" hidden></div><div id="race-schedule-notice"></div></div>
             <div class="race-clock"><span id="race-elapsed">--:--:--</span><small id="race-elapsed-label">Waiting for release</small></div>
             <div class="command-selector live-controls"><label>Selected race<select id="live-race"><option value="">Select a race</option></select></label><button id="reload-races" class="outline" type="button">Reload races</button></div>
             <div class="command-meta"><span id="live-updated">Not synchronized</span><span id="command-last-arrival">No eligible arrivals yet</span><span class="evidence-badge evidence-provisional">Provisional</span></div>
