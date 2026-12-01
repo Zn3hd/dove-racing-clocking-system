@@ -13,6 +13,7 @@ function message(text, failure = false) {
 
 function signOut(reason = "") {
   window.Readers?.clear();
+  messagesPanel?.clear();
   window.Operations?.clear();
   locationDraft.request += 1;
   Object.assign(locationDraft, { userId: null, loft: null, source: "manual", accuracy: null,
@@ -216,6 +217,8 @@ async function loadClub() {
     $("#sidebar-club").textContent = state.club ? state.club.name : "No club assigned";
     $("#club-description").textContent = state.club ? `${state.club.name} · Manage the people behind every flight.` : "Manage the people behind every flight.";
     $("#club-setup").hidden = Boolean(state.club);
+    // Race operations opened before the club arrived skipped its load; load it now.
+    if (state.club && !$("#operations-view").hidden) window.Operations?.load();
     if (state.club) [state.people, state.lofts] = await Promise.all([
       api(`/participants?club_id=${encodeURIComponent(state.club.id)}`),
       api(`/lofts?club_id=${encodeURIComponent(state.club.id)}`),
@@ -348,7 +351,7 @@ function showView(view) {
   }
   $(".crumb").textContent = view === "live" ? "/ Live race" : view === "operations" ? "/ Race operations" : "/ Members";
   window.scrollTo(0, 0);
-  if (view === "live") { live.active = true; loadRaces(); }
+  if (view === "live") { live.active = true; loadRaces(); messages()?.refresh(); }
   if (view === 'operations') window.Operations.load();
 }
 
@@ -400,7 +403,16 @@ function renderInsights(data) {
   }
 }
 $("#insight-leader-mode").addEventListener("change", () => { if (insightSnapshot) renderInsights(insightSnapshot); });
-let raceMapView = null, raceCountdown = null;
+let raceMapView = null, raceCountdown = null, raceFeed = null, messagesPanel = null;
+const feedCall = (method, path, body) => method === "GET" ? api(path) : post(path, body, method);
+function feed() {
+  if (!raceFeed && window.FeedMessages) raceFeed = new window.FeedMessages.RaceFeed($("#race-feed"), feedCall);
+  return raceFeed;
+}
+function messages() {
+  if (!messagesPanel && window.FeedMessages) messagesPanel = new window.FeedMessages.Messages($("#messages"), feedCall);
+  return messagesPanel;
+}
 function countdown() {
   if (!raceCountdown && window.RaceSchedule) raceCountdown = new window.RaceSchedule.Countdown($("#race-countdown"));
   return raceCountdown;
@@ -413,6 +425,7 @@ function resetLive(text) {
   window.CommandCenter?.reset();
   raceMapView?.clear();
   raceCountdown?.clear();
+  raceFeed?.clear();
   $("#race-schedule-notice").replaceChildren();
   insightSnapshot = null;
   $("#telemetry-race").textContent = "Select a race";
@@ -561,6 +574,7 @@ function renderLive(data) {
   $("#live-state").textContent = data.release_at ? "Waiting for eligible arrivals. Unreviewed operator/manual scans are excluded." : "This race has not been released.";
   window.CommandCenter?.update(data);
   raceMap()?.update(live.raceId);
+  feed()?.show(live.raceId);
   countdown()?.set(data.schedule);
   const notice = window.RaceSchedule?.latestNotice(data.schedule);
   $("#race-schedule-notice").replaceChildren(...(notice ? [notice] : []));

@@ -134,6 +134,15 @@ class PreviewHandler(SimpleHTTPRequestHandler):
             return
         if path == '/races':
             data = RACES
+        elif path == f'/races/{RACE}/feed':
+            data = dict(race_id=RACE, can_moderate=True, posts=[
+                dict(id='post-1', kind='system', topic='started', body='Race started by Demo chairman. Pigeons released.',
+                     created_at='2026-11-16T22:00:00+00:00', author_name=None, author_role=None, mine=False, hidden=False),
+                dict(id='post-2', kind='comment', topic=None, body='Good luck everyone!', created_at='2026-11-16T22:05:00+00:00',
+                     author_name='Demo member', author_role='member', mine=False, hidden=False)])
+        elif path == '/messages/contacts':
+            data = [dict(id='member-demo', full_name='Demo member', role='member', unread=1,
+                         last_message_at='2026-11-17T00:10:00+00:00')]
         elif path == f'/races/{RACE}/schedule':
             data = schedule_data()
         elif path == f'/races/{RACE}/map':

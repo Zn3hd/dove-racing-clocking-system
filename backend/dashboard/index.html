@@ -13,11 +13,13 @@
   <link rel="stylesheet" href="/dashboard/race-map.css">
   <link rel="stylesheet" href="/dashboard/race-schedule.css">
   <link rel="stylesheet" href="/dashboard/registration.css">
+  <link rel="stylesheet" href="/dashboard/feed-messages.css">
   <link rel="stylesheet" href="/dashboard/theme.css">
   <script src="/dashboard/interface.js" defer></script>
   <script src="/dashboard/vendor/leaflet/leaflet.js" defer></script>
   <script src="/dashboard/race-map.js" defer></script>
   <script src="/dashboard/race-schedule.js" defer></script>
+  <script src="/dashboard/feed-messages.js" defer></script>
   <script src="/dashboard/app.js" defer></script>
   <script src="/dashboard/command-center.js" defer></script>
   <script src="/dashboard/operations.js" defer></script>
@@ -83,6 +85,8 @@
           <section class="stats race-kpis command-kpis" aria-label="Selected race statistics"><article><span>Registered</span><strong id="live-total">—</strong><small id="live-release">Release not loaded</small></article><article><span>Arrived</span><strong id="live-arrived">—</strong><small id="race-arrived-percent">Eligible arrivals</small></article><article><span>In transit</span><strong id="race-in-transit">—</strong><small>No eligible arrival recorded</small></article><article><span>Top speed</span><strong id="race-top-speed">—</strong><small id="race-speed-unit">Observed · provisional</small></article><article class="pending-kpi"><span>Pending reviews</span><strong id="command-pending">—</strong><small id="command-pending-flags">Loading review summary</small></article></section>
           <section class="command-progress" aria-label="Race progress"><strong id="command-progress-label">Arrival progress —</strong><progress id="command-progress" max="100" value="0" aria-label="Eligible arrival progress"></progress><span id="command-remaining">— remaining</span><span id="command-rate">Arrival rate unavailable</span><span><strong id="race-participants">—</strong> participants</span></section>
           <section id="race-map" aria-label="Podium and race map" hidden></section>
+          <section id="race-feed" aria-label="Race feed"></section>
+          <section id="messages" aria-label="Messages"></section>
           <div class="race-workspace">
             <div class="race-results">
           <section class="members-card standings-panel" aria-labelledby="standings-heading"><div class="directory-header"><div><h2 id="standings-heading">Live standings</h2><p class="muted">Speed determines rank; arrival order is recorded separately.</p></div></div>

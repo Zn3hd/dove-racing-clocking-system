@@ -7,6 +7,15 @@ gateway `0.1.0`. Official finalization remains disabled in every release.
 
 ## [Unreleased]
 
+### Race feed and messages
+- A race feed on the admin Live race page, the member Race day page and the guest QR clocking page:
+  comments from the club's officials, members and guests, plus automatic notices when registration
+  opens, the race starts, the schedule changes, clocking closes and the winner is known. Club
+  administrators can hide comments with a reason. See `docs/feed-and-messages.md`.
+- Private direct messages between people who share a club, with unread counts and read receipts.
+  Officials cannot read other people's messages (migration `021_feed_messages.sql`).
+- Fixed: opening Race operations right after sign-in could leave it unloaded until refreshed.
+
 ### Club rings and self-service registration
 - Admins create batches of club rings with printable one-time QR labels (only a hash of each
   label code is stored), re-issue lost labels, and link RFID chips to rings at the club.

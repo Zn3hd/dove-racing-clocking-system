@@ -8,6 +8,7 @@ from ..database import get_db, transaction_time
 from ..schemas import RaceCreate, RaceDirector, RaceSchedule, ValidationPolicy
 from ..auth import current_user, require_admin
 from ..club_access import check_race_admin, require_race_admin
+from .feed_messages import post_system
 from ..race_schedule import (close_expired_races, is_race_official, record_change,
                              schedule_summary, start_window)
 
@@ -178,6 +179,8 @@ def set_schedule(race_id: UUID, payload: RaceSchedule, db: Session = Depends(get
                    {"release": new_release, "end": new_end, "id": race_id})
         record_change(db, race_id, actor["id"], status, payload.reason, previous, (new_release, new_end))
         audit(db, actor["id"], "race.schedule_set" if status == "draft" else "race.rescheduled", race_id)
+        if status != "draft":
+            post_system(db, race_id, "rescheduled", f"Schedule changed by {actor['full_name']}. Reason: {payload.reason}")
     return {"race_id": race_id, "status": status, "scheduled_release_at": new_release,
             "scheduled_end_at": new_end}
 
@@ -232,6 +235,7 @@ def open_race(race_id: UUID, db: Session = Depends(get_db), actor: dict = Depend
             raise HTTPException(409, "The scheduled release time has passed; reschedule before opening")
         db.execute(text("UPDATE races SET status='open' WHERE id=:id"), {"id":race_id})
         audit(db, actor["id"], "race.opened", race_id)
+        post_system(db, race_id, "opened", "Registration is open.")
     return {"id":race_id,"status":"open"}
 
 
@@ -262,5 +266,6 @@ def activate_race(race_id: UUID, db: Session = Depends(get_db),
             UPDATE races SET status='active',actual_release_at=:now WHERE id=:id
         """), {"id":race_id,"now":now})
         audit(db, actor["id"], "race.activated", race_id)
+        post_system(db, race_id, "started", f"Race started by {actor['full_name']}. Pigeons released.")
     return {"id":race_id,"status":"active","actual_release_at":now,
             "scheduled_end_at":race["scheduled_end_at"]}

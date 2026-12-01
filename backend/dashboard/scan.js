@@ -6,7 +6,10 @@
   let session = new QRClocking.ScanSession(() => crypto.randomUUID());
   // Scans made before sign-in. Kept in memory only; the QR token is dropped once the server has it.
   const claims = [];
-  let claimTicker = null, registrationPanel = null;
+  let claimTicker = null, registrationPanel = null, raceFeed = null, messagesPanel = null, entryRaces = new Map();
+  const feedCall = (method, path, body) => request(path, method === "GET" ? undefined : (body || {}));
+  const feed = () => raceFeed || (window.FeedMessages ? (raceFeed = new window.FeedMessages.RaceFeed($("race-feed"), feedCall)) : null);
+  const messages = () => messagesPanel || (window.FeedMessages ? (messagesPanel = new window.FeedMessages.Messages($("messages"), feedCall)) : null);
   const registration = () => registrationPanel || (window.Registration ? (registrationPanel = window.Registration.create($("registration"),
     (method, path, body) => request(path, method === "GET" ? undefined : (body || {})))) : null);
   function status(text, error = false) { $("scan-status").textContent = text; $("scan-status").classList.toggle("error", error); }
@@ -26,7 +29,7 @@
     $("scan-outbox").replaceChildren();
     session = new QRClocking.ScanSession(() => crypto.randomUUID());
     $("scan-workspace").hidden = true; $("scan-login").hidden = false;
-    $("scan-pending").hidden = true; $("scan-pending-list").replaceChildren(); registrationPanel?.clear();
+    $("scan-pending").hidden = true; $("scan-pending-list").replaceChildren(); registrationPanel?.clear(); raceFeed?.clear(); messagesPanel?.clear(); entryRaces = new Map();
     $("scan-account").textContent = "";
     $("scan-entry").replaceChildren(new Option("Select an entry", ""));
     $("scan-login-form").reset(); $("scan-form").reset();
@@ -66,8 +69,10 @@
   async function loadEntries() {
     const entries = await request("/clocking/qr/entries");
     $("scan-entry").replaceChildren(new Option("Select an entry", ""));
+    entryRaces = new Map(entries.map((entry) => [entry.entry_id, entry.race_id]));
     for (const entry of entries) $("scan-entry").add(new Option(`${entry.race_name} · ${entry.official_ring_number}`, entry.entry_id));
     if (entries.length === 1) $("scan-entry").selectedIndex = 1;
+    feed()?.show(entryRaces.get($("scan-entry").value) || entries[0]?.race_id || "");
     status(entries.length ? "Select your entry, then scan." : "No active QR entries. Ask your club to check your registration and race release.");
   }
   async function submit(raw, source) {
@@ -256,6 +261,7 @@
       // The arrival time is the scan's receipt time, so confirming last costs nothing.
       await afterSignIn();
       void registration()?.refresh();
+      void messages()?.refresh();
     } catch (error) { if (version === generation && error.name !== "AbortError") signOut(error.message); }
     finally { button.disabled = false; }
   });
@@ -269,7 +275,7 @@
   $("scan-first-stop").addEventListener("click", stopCamera);
   $("scan-signout").addEventListener("click", () => signOut());
   $("scan-reload").addEventListener("click", () => { stopCamera(); loadEntries().catch((error) => { if (error.name !== "AbortError") status(error.message, true); }); });
-  $("scan-entry").addEventListener("change", () => { stopCamera(); $("scan-token").value = ""; });
+  $("scan-entry").addEventListener("change", () => { stopCamera(); $("scan-token").value = ""; if (entryRaces.get($("scan-entry").value)) feed()?.show(entryRaces.get($("scan-entry").value)); });
   $("scan-camera-stop").addEventListener("click", stopCamera);
   $("scan-camera-start").addEventListener("click", () => {
     if (!token || !$("scan-entry").value) { status("Select your race entry first.", true); return; }
