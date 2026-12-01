@@ -1,6 +1,8 @@
 "use strict";
 const $ = (id) => document.getElementById(id);
-let raceMapView = null, memberCountdown = null, directorPanel = null;
+let raceMapView = null, memberCountdown = null, directorPanel = null, registrationPanel = null;
+const registration = () => registrationPanel || (window.Registration ? (registrationPanel = window.Registration.create($("registration"),
+  (method, path, body) => request(path, { method, ...(body !== undefined ? { body: JSON.stringify(body) } : {}) }))) : null);
 const countdown = () => memberCountdown || (window.RaceSchedule ? (memberCountdown = new window.RaceSchedule.Countdown($("member-countdown"))) : null);
 const director = () => directorPanel || (window.RaceSchedule ? (directorPanel = new window.RaceSchedule.DirectorPanel($("director-panel"), request)) : null);
 const raceMap = () => raceMapView || (window.RaceMap ? (raceMapView = window.RaceMap.create($("race-map"), { token: () => token })) : null);
@@ -11,7 +13,7 @@ function clearSession(message = "") {
   $("workspace").hidden = true; $("login-panel").hidden = false;
   $("signout").hidden = true; $("login-error").textContent = message;
   $("login-form").reset(); selectedRace = "";
-  raceMapView?.clear(); memberCountdown?.clear(); directorPanel?.clear();
+  raceMapView?.clear(); memberCountdown?.clear(); directorPanel?.clear(); registrationPanel?.clear();
   $("member-schedule-notice").replaceChildren();
   for (const id of ["welcome","pigeons","entries","standings-race","arrival-order","speed-ranking"])
     $(id).replaceChildren();
@@ -189,6 +191,7 @@ async function refresh() {
       $("standings-status").textContent = "No race entries yet.";
     }
     director()?.refresh();
+    registration()?.refresh();
     $("sync-status").textContent = "Updated " + new Date().toLocaleTimeString();
   } catch (err) {
     if (current === generation) $("sync-status").textContent = "Update failed: " + err.message;

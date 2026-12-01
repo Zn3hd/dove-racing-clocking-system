@@ -6,12 +6,14 @@
   <title>QR clocking · Pigeon Racing</title>
   <link rel="stylesheet" href="/dashboard/styles.css">
   <link rel="stylesheet" href="/dashboard/scan.css">
+  <link rel="stylesheet" href="/dashboard/registration.css">
   <link rel="stylesheet" href="/dashboard/interface.css">
   <link rel="stylesheet" href="/dashboard/theme.css">
   <script src="/dashboard/interface.js" defer></script>
   <script src="/dashboard/vendor/jsQR.js" defer></script>
   <script src="/dashboard/qr-core.js" defer></script>
   <script src="/dashboard/qr-outbox.js" defer></script>
+  <script src="/dashboard/registration.js" defer></script>
   <script src="/dashboard/scan.js" defer></script>
   <script src="/dashboard/icons.js" defer></script>
 </head>
@@ -51,6 +53,7 @@
     <section id="scan-workspace" hidden>
       <div class="scan-actions"><strong id="scan-account"></strong><button id="scan-signout" class="outline" type="button">Sign out</button></div>
       <section id="scan-pending" class="scan-pending" hidden><h2>Scans waiting for your confirmation</h2><p class="field-help">These were scanned for your entries before you signed in. Confirm only scans you made yourself.</p><ul id="scan-pending-list"></ul></section>
+      <section id="registration" class="scan-registration"></section>
       <form id="scan-form" method="post" action="/dashboard/scan.html">
         <label>Your race entry<select id="scan-entry" required><option value="">Select an entry</option></select></label>
         <button id="scan-reload" class="outline small" type="button">Reload entries</button>

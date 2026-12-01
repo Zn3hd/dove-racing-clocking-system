@@ -64,6 +64,7 @@
       get('ops-race').value = data.race;
       await loadRace();
       await loadSimulatorOptions();
+      window.RingsAdmin?.load();
     } catch (error) { if (error.name !== 'AbortError') message(error.message, true); }
     finally { get('ops-refresh').disabled = false; }
   }
@@ -254,7 +255,7 @@
     get('ops-evidence').focus({preventScroll:true});
   }, clear() {
     data.version++; Object.assign(data,{races:[],pigeons:[],lofts:[],entries:[],events:[],members:[],schedule:null,race:'',transition:false}); closeLabel();
-    scheduleCountdown?.clear(); get('ops-schedule').replaceChildren();
+    scheduleCountdown?.clear(); get('ops-schedule').replaceChildren(); window.RingsAdmin?.clear();
     host.querySelectorAll('form').forEach(item => item.reset());
     for (const selector of ['#ops-pigeon [name=loft_id]','#ops-ring [name=pigeon_id]',
       '#ops-entry [name=pigeon_id]','#ops-race','#ops-qr [name=entry_id]','#ops-event']) host.querySelector(selector).replaceChildren();

@@ -30,6 +30,7 @@ from .routers.member_dashboard import router as member_dashboard_router
 from .routers.reader_enrollment import router as reader_enrollment_router
 from .routers.race_map import router as race_map_router
 from .routers.qr_claims import router as qr_claims_router
+from .routers.rings import router as rings_router
 
 from .logging_config import configure_logging, request_line
 
@@ -45,7 +46,7 @@ app.mount("/dashboard", StaticFiles(directory=Path(__file__).resolve().parents[1
 @app.middleware("http")
 async def dashboard_headers(request, call_next):
     response = await call_next(request)
-    if request.url.path.startswith(('/auth','/clocking','/races','/participants','/lofts','/pigeons','/devices','/clubs','/member')):
+    if request.url.path.startswith(('/auth','/clocking','/races','/participants','/lofts','/pigeons','/devices','/clubs','/member','/rings','/registration-requests')):
         response.headers['Cache-Control'] = 'no-store'
     if request.url.path.startswith("/dashboard"):
         response.headers["Content-Security-Policy"] = (
@@ -142,3 +143,4 @@ app.include_router(messenger_clocking_router)
 app.include_router(member_dashboard_router)
 app.include_router(race_map_router)
 app.include_router(qr_claims_router)
+app.include_router(rings_router)
