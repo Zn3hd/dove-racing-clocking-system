@@ -1,6 +1,9 @@
 "use strict";
 const $ = (id) => document.getElementById(id);
-let raceMapView = null, memberCountdown = null, directorPanel = null, registrationPanel = null;
+let raceMapView = null, memberCountdown = null, directorPanel = null, registrationPanel = null, raceFeed = null, messagesPanel = null;
+const feedCall = (method, path, body) => request(path, { method, ...(body !== undefined ? { body: JSON.stringify(body) } : {}) });
+const feed = () => raceFeed || (window.FeedMessages ? (raceFeed = new window.FeedMessages.RaceFeed($("race-feed"), feedCall)) : null);
+const messages = () => messagesPanel || (window.FeedMessages ? (messagesPanel = new window.FeedMessages.Messages($("messages"), feedCall)) : null);
 const registration = () => registrationPanel || (window.Registration ? (registrationPanel = window.Registration.create($("registration"),
   (method, path, body) => request(path, { method, ...(body !== undefined ? { body: JSON.stringify(body) } : {}) }))) : null);
 const countdown = () => memberCountdown || (window.RaceSchedule ? (memberCountdown = new window.RaceSchedule.Countdown($("member-countdown"))) : null);
@@ -13,7 +16,7 @@ function clearSession(message = "") {
   $("workspace").hidden = true; $("login-panel").hidden = false;
   $("signout").hidden = true; $("login-error").textContent = message;
   $("login-form").reset(); selectedRace = "";
-  raceMapView?.clear(); memberCountdown?.clear(); directorPanel?.clear(); registrationPanel?.clear();
+  raceMapView?.clear(); memberCountdown?.clear(); directorPanel?.clear(); registrationPanel?.clear(); raceFeed?.clear(); messagesPanel?.clear();
   $("member-schedule-notice").replaceChildren();
   for (const id of ["welcome","pigeons","entries","standings-race","arrival-order","speed-ranking"])
     $(id).replaceChildren();
@@ -172,6 +175,7 @@ async function refresh() {
         if (current !== generation || requestedRace !== selectedRace) return;
         drawStandings(standings);
         raceMap()?.update(requestedRace);
+        feed()?.show(requestedRace);
         countdown()?.set(standings.schedule);
         const notice = window.RaceSchedule?.latestNotice(standings.schedule);
         $("member-schedule-notice").replaceChildren(...(notice ? [notice] : []));
@@ -179,7 +183,7 @@ async function refresh() {
         if (current === generation && requestedRace === selectedRace) $("standings-status").textContent = "Standings unavailable: " + err.message;
       }
     } else {
-      raceMapView?.clear(); memberCountdown?.clear();
+      raceMapView?.clear(); memberCountdown?.clear(); raceFeed?.clear();
       $("member-schedule-notice").replaceChildren();
       $("member-race-name").textContent = "No race selected";
       $("member-race-release").textContent = "No registered race entries yet";
@@ -220,6 +224,7 @@ $("login-form").addEventListener("submit", async (event) => {
     scheduleRenewal(auth.expires_in);
     $("login-panel").hidden = true; $("workspace").hidden = false; $("signout").hidden = false;
     refresh();
+    messages()?.refresh();
   } catch (err) { clearSession(err.message); }
   finally { submit.disabled = false; }
 });

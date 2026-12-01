@@ -35,6 +35,8 @@ def close_race(race_id: UUID, db: Session = Depends(get_db),
                 raise HTTPException(409, f"{waiting} registered pigeon(s) have not arrived. The race closes "
                                          "automatically at its scheduled end; extend the end if needed.")
         db.execute(text("UPDATE races SET status='closed',closed_at=now() WHERE id=:id"), {"id":race_id})
+        from .feed_messages import post_system
+        post_system(db, race_id, "closed", "Clocking closed early: every registered pigeon has arrived.")
         db.execute(text("""
             INSERT INTO audit_logs(actor_id,action,entity_type,entity_id)
             VALUES (:actor,'race.closed','race',:race)

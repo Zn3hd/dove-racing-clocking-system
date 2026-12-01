@@ -136,7 +136,7 @@ def guest_qr_entries(actor: dict = Depends(current_user), db: Session = Depends(
     """Only the signed-in owner's currently released QR entries (guests and members)."""
     if actor['role_code'] not in ("guest", "member"):
         raise HTTPException(403, 'Guest or member account required')
-    rows = db.execute(text('''SELECT e.id AS entry_id,r.name AS race_name,p.official_ring_number
+    rows = db.execute(text('''SELECT e.id AS entry_id,r.id AS race_id,r.name AS race_name,p.official_ring_number
         FROM race_entries e JOIN races r ON r.id=e.race_id
         JOIN pigeons p ON p.id=e.pigeon_id JOIN lofts l ON l.id=e.loft_id
         WHERE l.user_id=:actor AND e.expected_method='QR' AND e.status='registered'
