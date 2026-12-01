@@ -45,6 +45,34 @@
     return { level: "fair", text: "Coordinates entered by hand" };
   }
 
+  /* Podium: avatars (loft photo or initials) with medal rings, a crown on 1st and stepped blocks. */
+  function buildPodium(rows, { unit, onLoft, photo } = {}) {
+    const list = el("ol", "race-podium");
+    list.setAttribute("aria-label", "Top three");
+    for (const row of rows.slice(0, 3)) {
+      const medal = MEDAL[row.rank] || "bronze";
+      const card = el("li", "podium-card podium-" + medal);
+      const crown = el("span", "podium-crown");
+      if (row.rank === 1) {
+        const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        svg.setAttribute("viewBox", "0 0 26 20"); svg.setAttribute("aria-hidden", "true");
+        const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        path.setAttribute("d", "M2 18 4 5l5 6 4-9 4 9 5-6 2 13z"); svg.append(path); crown.append(svg);
+      }
+      const avatar = el("span", "podium-avatar", String(row.owner_name || "?").trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase());
+      if (photo && row.loft_id) photo(row.loft_id, avatar);
+      const name = el("strong", "podium-name", row.owner_name);
+      const detail = onLoft && row.loft_id ? el("button", "podium-loft", (row.loft_name || "Loft") + " · " + row.official_ring_number) : el("span", "podium-loft", row.official_ring_number);
+      if (onLoft && row.loft_id) { detail.type = "button"; detail.addEventListener("click", () => onLoft(row.loft_id)); }
+      const fast = el("span", "podium-speed", (row.simulated ? "Test · " : "") + speed(row.display_speed, unit));
+      const block = el("span", "podium-block", row.rank);
+      block.setAttribute("aria-label", PLACE[row.rank] || "#" + row.rank);
+      card.append(crown, avatar, name, detail, fast, block);
+      list.append(card);
+    }
+    return list;
+  }
+
   class RaceMap {
     constructor(root, options) {
       this.root = root;
@@ -57,6 +85,7 @@
       this.layer = null;
       this.tilesFailed = false;
       this.photoUrls = [];
+      this.showPodium = !options || options.showPodium !== false;
       this.build();
     }
 
@@ -185,46 +214,32 @@
       const podium = data.podium;
       const unit = data.race.speed_unit;
       const leader = podium.leader;
-      this.winner.hidden = !leader;
+      const show = this.showPodium;
+      this.winner.hidden = !leader || !show;
       this.winner.classList.toggle("is-final", podium.race_finished);
       if (leader) {
         const label = el("span", "race-winner-label", (leader.simulated ? "Test · " : "") + podium.leader_label);
-        const name = el("strong", "", leader.official_ring_number);
-        const who = el("span", "", leader.owner_name + " · " + (leader.loft_name || "Loft"));
+        const name = el("strong", "", leader.owner_name);
+        const who = el("span", "", leader.official_ring_number + " · " + (leader.loft_name || "Loft"));
         const fast = el("span", "race-winner-speed", speed(leader.display_speed, unit));
         this.winner.replaceChildren(label, name, who, fast);
       }
+      const photos = new Set(data.lofts.filter((l) => l.has_photo).map((l) => String(l.loft_id)));
+      const options = { unit, onLoft: (id) => this.openProfile(id), photo: (id, holder) => {
+        if (photos.has(String(id))) this.loadPhoto(id, holder, true);
+      } };
       const main = podium.boards.combined || podium.boards.member || [];
-      this.podium.replaceChildren();
-      if (!main.length) {
-        this.podium.append(el("li", "race-podium-empty", data.race.release_at ? "No ranked arrivals yet." : "The race has not been released."));
-      }
-      for (const row of main) this.podium.append(this.podiumCard(row, unit));
+      const board = buildPodium(main, options);
+      if (!main.length) board.append(el("li", "race-podium-empty", data.race.release_at ? "No ranked arrivals yet." : "The race has not been released."));
+      this.podium.replaceWith(board); this.podium = board; this.podium.hidden = !show;
       const guests = data.race.ranking_mode === "separate" ? (podium.boards.guest || []) : [];
       this.guestPodium.replaceChildren();
-      if (guests.length) {
-        this.guestPodium.append(el("h3", "", "Guest leaderboard"));
-        const list = el("ol", "race-podium is-compact");
-        for (const row of guests) list.append(this.podiumCard(row, unit));
-        this.guestPodium.append(list);
-      }
+      this.guestPodium.hidden = !show || !guests.length;
+      if (guests.length) this.guestPodium.append(el("h3", "", "Guest leaderboard"), buildPodium(guests, options));
     }
 
-    podiumCard(row, unit) {
-      const card = el("li", "podium-card podium-" + MEDAL[row.rank]);
-      const medal = el("span", "podium-medal", row.rank);
-      medal.setAttribute("aria-hidden", "true");
-      const place = el("span", "podium-place", (row.simulated ? "Test · " : "") + PLACE[row.rank]);
-      const ring = el("strong", "podium-ring", row.official_ring_number);
-      const owner = el("span", "podium-owner", row.owner_name);
-      const loft = el("button", "podium-loft link-button", row.loft_name || "View loft");
-      loft.type = "button";
-      loft.addEventListener("click", () => this.openProfile(row.loft_id));
-      const fast = el("span", "podium-speed", speed(row.display_speed, unit));
-      const when = el("small", "podium-time", clock(row.arrival_at));
-      card.append(medal, place, ring, owner, loft, fast, when);
-      return card;
-    }
+    /* Map tab shown after being hidden: Leaflet needs its size again. */
+    resize() { if (this.map && this.data) this.renderMap(this.data); }
 
     ensureMap() {
       if (this.map || !window.L) return this.map;
@@ -386,17 +401,27 @@
       body.append(history);
     }
 
-    async loadPhoto(loftId, holder) {
+    async loadPhoto(loftId, holder, avatar = false) {
       try {
-        const blob = await (await this.request("/lofts/" + encodeURIComponent(loftId) + "/photo")).blob();
-        const url = URL.createObjectURL(blob);
-        this.photoUrls.push(url);
+        let url;
+        if (avatar) {
+          // Avatars are cached for the session; profile photos are released when the profile closes.
+          this.avatarUrls = this.avatarUrls || new Map();
+          if (!this.avatarUrls.has(loftId)) this.avatarUrls.set(loftId, this.request("/lofts/" + encodeURIComponent(loftId) + "/photo")
+            .then((r) => r.blob()).then((b) => URL.createObjectURL(b)).catch(() => null));
+          url = await this.avatarUrls.get(loftId);
+          if (!url) return;
+        } else {
+          const blob = await (await this.request("/lofts/" + encodeURIComponent(loftId) + "/photo")).blob();
+          url = URL.createObjectURL(blob);
+          this.photoUrls.push(url);
+        }
         const img = el("img");
         img.alt = "Loft photo";
         img.src = url;
         holder.replaceChildren(img);
       } catch {
-        holder.replaceChildren(el("span", "loft-photo-empty", "Photo unavailable"));
+        if (!avatar) holder.replaceChildren(el("span", "loft-photo-empty", "Photo unavailable"));
       }
     }
 
@@ -438,5 +463,5 @@
     }
   }
 
-  window.RaceMap = { create: (root, options) => new RaceMap(root, options) };
+  window.RaceMap = { create: (root, options) => new RaceMap(root, options), buildPodium };
 })();

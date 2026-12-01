@@ -137,9 +137,16 @@ class PreviewHandler(SimpleHTTPRequestHandler):
         elif path == f'/races/{RACE}/feed':
             data = dict(race_id=RACE, can_moderate=True, posts=[
                 dict(id='post-1', kind='system', topic='started', body='Race started by Demo chairman. Pigeons released.',
-                     created_at='2026-11-16T22:00:00+00:00', author_name=None, author_role=None, mine=False, hidden=False),
+                     created_at='2026-11-16T22:00:00+00:00', author=None, mine=False, hidden=False, tag=None, parent_id=None,
+                     has_photo=False, like_count=0, liked=False, reply_count=0, replies=[]),
                 dict(id='post-2', kind='comment', topic=None, body='Good luck everyone!', created_at='2026-11-16T22:05:00+00:00',
-                     author_name='Demo member', author_role='member', mine=False, hidden=False)])
+                     author=dict(id='member-demo', name='Demo member', role='member', loft_id=None, loft_name='Demo loft',
+                                 loft_has_photo=False), mine=False, hidden=False, tag='weather', parent_id=None,
+                     has_photo=False, like_count=2, liked=True, reply_count=1,
+                     replies=[dict(id='post-3', kind='comment', topic=None, tag=None, body='Same to you!', parent_id='post-2',
+                                   created_at='2026-11-16T22:06:00+00:00', has_photo=False, like_count=0, liked=False,
+                                   mine=True, hidden=False, author=dict(id='admin-demo', name='Demo chairman', role='admin',
+                                   loft_id=None, loft_name=None, loft_has_photo=False))])])
         elif path == '/messages/contacts':
             data = [dict(id='member-demo', full_name='Demo member', role='member', unread=1,
                          last_message_at='2026-11-17T00:10:00+00:00')]

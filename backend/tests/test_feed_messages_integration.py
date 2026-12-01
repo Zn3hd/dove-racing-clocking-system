@@ -25,7 +25,9 @@ def club_race(s):
 
 
 def topics(c, race, headers):
-    return [p["topic"] for p in c.get(f"/races/{race}/feed", headers=headers).json()["posts"] if p["kind"] == "system"]
+    """System notices oldest first (the feed itself is newest first)."""
+    posts = c.get(f"/races/{race}/feed", headers=headers).json()["posts"]
+    return [p["topic"] for p in reversed(posts) if p["kind"] == "system"]
 
 
 def test_feed_is_shared_by_the_club_and_moderated_by_admins(scenario):
@@ -41,18 +43,19 @@ def test_feed_is_shared_by_the_club_and_moderated_by_admins(scenario):
     for headers, body in ((member, "Birds look strong today"), (guest, "Good luck everyone"), (admin, "Basketing at 5 AM")):
         assert c.post(f"/races/{race}/feed", headers=headers, json={"body": body}).status_code == 201
     posts = c.get(f"/races/{race}/feed", headers=guest).json()
-    assert [p["body"] for p in posts["posts"]] == ["Birds look strong today", "Good luck everyone", "Basketing at 5 AM"]
+    assert [p["body"] for p in posts["posts"]] == ["Basketing at 5 AM", "Good luck everyone", "Birds look strong today"]
     assert posts["can_moderate"] is False and [p["mine"] for p in posts["posts"]] == [False, True, False]
-    assert posts["posts"][0]["author_name"] == "Test Account" and "hidden_reason" not in posts["posts"][0]
+    assert posts["posts"][2]["author"]["name"] == "Test Account" and posts["posts"][2]["author"]["role"] == "member"
+    assert "hidden_reason" not in posts["posts"][0]
 
-    first = posts["posts"][0]["id"]
+    first = posts["posts"][2]["id"]
     assert c.post(f"/races/{race}/feed/{first}/hide", headers=member, json={"reason": "spam"}).status_code == 403
     assert c.post(f"/races/{race}/feed/{first}/hide", headers=admin, json={"reason": "Off topic"}).status_code == 200
     assert [p["body"] for p in c.get(f"/races/{race}/feed", headers=member).json()["posts"]] == \
-        ["Good luck everyone", "Basketing at 5 AM"]
+        ["Basketing at 5 AM", "Good luck everyone"]
     admin_view = c.get(f"/races/{race}/feed", headers=admin).json()
     assert admin_view["can_moderate"] is True
-    assert [(p["hidden"], p.get("hidden_reason")) for p in admin_view["posts"]][0] == (True, "Off topic")
+    assert [(p["hidden"], p.get("hidden_reason")) for p in admin_view["posts"]][-1] == (True, "Off topic")
     assert c.post(f"/races/{race}/feed/{first}/hide", headers=admin, json={"reason": "Off topic"}).status_code == 404
 
 
@@ -80,7 +83,7 @@ def test_race_notices_are_posted_automatically_including_the_winner(scenario):
         db.execute(text("""UPDATE races SET scheduled_release_at=now()-interval '2 hours',
             scheduled_end_at=now()-interval '1 second' WHERE id=:id"""), {"id": race})
     assert topics(c, race, member) == ["opened", "rescheduled", "started", "closed", "winner"]
-    posts = c.get(f"/races/{race}/feed", headers=member).json()["posts"]
+    posts = list(reversed(c.get(f"/races/{race}/feed", headers=member).json()["posts"]))
     assert "Truck delayed by rain" in posts[1]["body"]
     assert posts[-1]["body"].startswith(f"Winner: TEST-{s['pigeon_member']}") and "1000.00 m/min" in posts[-1]["body"]
     # Reading again never duplicates the notices.
@@ -117,3 +120,49 @@ def test_direct_messages_are_private_to_club_members(scenario):
                            {"a": s["admin"]}).scalar_one()
     assert count == 0
     assert c.get(f"/messages/with/{s['admin']}", headers=member).json()["messages"] == []
+
+
+def test_social_feed_likes_replies_photos_and_tags(scenario):
+    import io
+    from PIL import Image
+    s = scenario
+    c = s["client"]
+    admin, member, guest = (s["headers"](s[k]) for k in ("admin", "member", "guest"))
+    _, race = club_race(s)
+    checkin = c.post(f"/races/{race}/feed", headers=member, json={"tag": "checkin"})
+    assert checkin.status_code == 201
+    weather = c.post(f"/races/{race}/feed", headers=guest, json={"tag": "weather", "body": "Clear skies, light north wind"})
+    post = weather.json()["id"]
+    assert c.post(f"/races/{race}/feed", headers=guest, json={"tag": "storm", "body": "x"}).status_code == 422
+    assert c.post(f"/races/{race}/feed", headers=guest, json={"body": ""}).status_code == 422
+
+    # Likes toggle and count.
+    assert c.post(f"/races/{race}/feed/{post}/like", headers=member).json() == {"post_id": post, "liked": True, "like_count": 1}
+    assert c.post(f"/races/{race}/feed/{post}/like", headers=admin).json()["like_count"] == 2
+    assert c.post(f"/races/{race}/feed/{post}/like", headers=member).json()["liked"] is False
+
+    # Replies attach to a post; nested replies are refused.
+    for headers, body in ((member, "Same here in Placer"), (admin, "Thanks for the report"), (member, "Wind turning east now")):
+        assert c.post(f"/races/{race}/feed", headers=headers, json={"body": body, "parent_id": post}).status_code == 201
+    reply_id = c.get(f"/races/{race}/feed/{post}/replies", headers=guest).json()["replies"][0]["id"]
+    assert c.post(f"/races/{race}/feed", headers=guest, json={"body": "nested", "parent_id": reply_id}).status_code == 404
+    assert c.post(f"/races/{race}/feed", headers=guest, json={"body": "x", "parent_id": post, "tag": "weather"}).status_code == 422
+
+    feed = c.get(f"/races/{race}/feed", headers=guest).json()["posts"]
+    top = {p["id"]: p for p in feed}
+    assert [p["tag"] for p in feed] == ["weather", "checkin"]  # Replies are not top-level posts.
+    assert top[post]["reply_count"] == 3 and [r["body"] for r in top[post]["replies"]] == \
+        ["Thanks for the report", "Wind turning east now"]
+    assert top[post]["like_count"] == 1 and top[post]["liked"] is False and top[post]["mine"] is True
+    assert feed[1]["body"] == "Checked in at Test Loft." and feed[1]["author"]["loft_name"] == "Test Loft"
+
+    # The author adds one photo; location data is stripped and others can view it.
+    image = io.BytesIO()
+    exif = Image.Exif(); exif[0x8825] = {1: "N", 2: (9.0, 47.0, 0.0)}
+    Image.new("RGB", (1600, 1200), (20, 120, 60)).save(image, format="JPEG", exif=exif.tobytes())
+    path = f"/races/{race}/feed/{post}/photo"
+    assert c.put(path, headers={**member, "Content-Type": "image/jpeg"}, content=image.getvalue()).status_code == 404
+    assert c.put(path, headers={**guest, "Content-Type": "image/jpeg"}, content=image.getvalue()).status_code == 200
+    shown = c.get(path, headers=member)
+    assert shown.status_code == 200 and not Image.open(io.BytesIO(shown.content)).getexif().get_ifd(0x8825)
+    assert c.get(f"/races/{race}/feed", headers=member).json()["posts"][0]["has_photo"] is True

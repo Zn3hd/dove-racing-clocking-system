@@ -13,8 +13,14 @@ page and the guest **QR clocking** page (for the race of the guest's entry).
 - **Moderation**: club administrators can **Hide** a comment with a reason. Hidden
   comments disappear for members and guests; administrators still see them with
   the reason. Every hide is logged.
-- Posts are plain text (up to 1,000 characters), limited to 10 per minute per
-  account, and refresh every 10 seconds. Comments never affect timing or results.
+- **Posts** are plain text (up to 1,000 characters) and can carry a **Check-in** or
+  **Weather** tag and one **photo** (JPEG, PNG or WebP; resized, location data removed).
+  A check-in with no text reads "Checked in at {your loft}." Newest posts come first.
+- **Likes and comments**: anyone in the race can like a post or comment on it. A post shows its
+  like count, the latest two comments and "View all N comments". Comments cannot have replies or
+  photos.
+- Posts and comments are limited to 10 per minute per account and refresh every 10
+  seconds. Nothing in the feed affects timing or results.
 
 ## Messages
 
@@ -32,9 +38,12 @@ and guests.
 
 ## API
 
-- `GET /races/{id}/feed`, `POST /races/{id}/feed` `{body}`,
+- `GET /races/{id}/feed` (top-level posts with `reply_count` and latest `replies`),
+  `POST /races/{id}/feed` `{body, tag?: "checkin"|"weather", parent_id?}`,
+  `GET /races/{id}/feed/{post_id}/replies`, `POST /races/{id}/feed/{post_id}/like` (toggle),
+  `PUT|GET /races/{id}/feed/{post_id}/photo` (author uploads; image body),
   `POST /races/{id}/feed/{post_id}/hide` `{reason}` (club administrators).
 - `GET /messages/contacts`, `GET /messages/unread`,
   `GET /messages/with/{user_id}`, `POST /messages/with/{user_id}` `{body}`.
 
-Migration: `021_feed_messages.sql`.
+Migrations: `021_feed_messages.sql`, `022_social_feed.sql`.

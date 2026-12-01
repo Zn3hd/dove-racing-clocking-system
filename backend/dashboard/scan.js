@@ -8,7 +8,8 @@
   const claims = [];
   let claimTicker = null, registrationPanel = null, raceFeed = null, messagesPanel = null, entryRaces = new Map();
   const feedCall = (method, path, body) => request(path, method === "GET" ? undefined : (body || {}));
-  const feed = () => raceFeed || (window.FeedMessages ? (raceFeed = new window.FeedMessages.RaceFeed($("race-feed"), feedCall)) : null);
+  const feedRaw = async (path, options = {}) => { const r = await fetch(path, { ...options, cache: "no-store", credentials: "omit", headers: { ...(options.headers || {}), Authorization: `Bearer ${token}` } }); if (!r.ok) { let d = "Request failed (" + r.status + ")"; try { const b = await r.clone().json(); if (typeof b.detail === "string") d = b.detail; } catch {} throw new Error(d); } return r; };
+  const feed = () => raceFeed || (window.FeedMessages ? (raceFeed = new window.FeedMessages.RaceFeed($("race-feed"), feedCall, feedRaw)) : null);
   const messages = () => messagesPanel || (window.FeedMessages ? (messagesPanel = new window.FeedMessages.Chat(feedCall)) : null);
   const registration = () => registrationPanel || (window.Registration ? (registrationPanel = window.Registration.create($("registration"),
     (method, path, body) => request(path, method === "GET" ? undefined : (body || {})))) : null);

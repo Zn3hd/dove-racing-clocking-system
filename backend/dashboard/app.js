@@ -406,8 +406,9 @@ function renderInsights(data) {
 $("#insight-leader-mode").addEventListener("change", () => { if (insightSnapshot) renderInsights(insightSnapshot); });
 let raceMapView = null, raceCountdown = null, raceFeed = null, messagesPanel = null;
 const feedCall = (method, path, body) => method === "GET" ? api(path) : post(path, body, method);
+const feedRaw = async (path, options = {}) => { const r = await fetch(path, { ...options, cache: "no-store", credentials: "omit", headers: { ...(options.headers || {}), Authorization: `Bearer ${state.token}` } }); if (!r.ok) { let d = "Request failed (" + r.status + ")"; try { const b = await r.clone().json(); if (typeof b.detail === "string") d = b.detail; } catch {} throw new Error(d); } return r; };
 function feed() {
-  if (!raceFeed && window.FeedMessages) raceFeed = new window.FeedMessages.RaceFeed($("#race-feed"), feedCall);
+  if (!raceFeed && window.FeedMessages) raceFeed = new window.FeedMessages.RaceFeed($("#race-feed"), feedCall, feedRaw);
   return raceFeed;
 }
 function messages() {

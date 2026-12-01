@@ -76,7 +76,9 @@ def member_race_standings(race_id: UUID, db: Session = Depends(get_db),
         raise HTTPException(404, "Race not found")
     close_expired_races(race_id)
     preview = live_snapshot(db, race_id, include_simulated=False)
-    fields = ("official_ring_number","owner_name","arrival_at","arrival_order",
+    photos = set(db.execute(text("""SELECT loft_id FROM loft_photos WHERE loft_id = ANY(:ids)"""),
+        {"ids": [row["loft_id"] for row in preview["entries"]]}).scalars())
+    fields = ("official_ring_number","owner_name","loft_id","loft_name","arrival_at","arrival_order",
               "rank","leaderboard","distance_meters","flight_duration_seconds",
               "display_speed","qualifying_status","verification_status",
               "capture_mode","clocking_method")
@@ -88,7 +90,8 @@ def member_race_standings(race_id: UUID, db: Session = Depends(get_db),
         "active_participants": preview["active_participants"],
         "arrived_entries": preview["arrived_entries"],
         "possibly_truncated": preview["possibly_truncated"],
-        "entries": [{key: row.get(key) for key in fields} for row in preview["entries"]],
+        "entries": [{**{key: row.get(key) for key in fields}, "mine": row.get("owner_id") == actor["id"],
+                     "loft_has_photo": row["loft_id"] in photos} for row in preview["entries"]],
         "note": "Arrival order is not final rank. Calculated ranks are provisional, "
                 "exclude below-minimum speed, and require official finalization.",
     }
