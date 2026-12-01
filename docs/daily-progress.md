@@ -96,3 +96,15 @@
 - b96d6e2 Fix scan findings: proxy-aware rate limits and secure storage v10
 - 786a8b4 Add weekly maintenance skills and withdraw spoofable proxy advice
 - 80abb30 Ignore PlatformIO compile database and record firmware build
+
+## 2026-12-01 (Asia/Manila)
+
+- 4c973d4 fix: only the chairman chooses the race director
+- 8f5ccb5 feat: race schedule, start roles, automatic end and countdowns
+- 333c355 ci: let the mock race create the test club when none exists
+- 16cba83 ci: run the mock race against the test deployment
+- b76582c test: add end-to-end mock race script
+- 9c524a0 fix: keep race map from widening the page; cover it in browser tests
+- 10e22e3 feat: race map, podium and loft profiles
+- 4b2a3a0 fix: keep server receipt time for queued clocking arrivals
+- be131f2 Accept hosted PostgreSQL URLs as Neon and Render provide them
