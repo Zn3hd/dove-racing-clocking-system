@@ -117,3 +117,66 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 @media(max-width:760px){.shell{padding:16px 16px 48px}.member-heading h1{font-size:28px}.member-race-workspace{grid-template-columns:minmax(0,1fr);gap:20px}.member-race-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:0 14px}.member-race-kpis article{padding:16px 10px}.member-race-kpis article:nth-last-child(2){border:0}.member-race-kpis strong{font-size:26px}.section-title h2{font-size:24px}.leader-main{gap:10px;padding:16px 4px}.leader-position{flex-basis:44px;min-width:44px;font-size:13px}.leader-chevron{font-size:12px}.leader-speed strong{font-size:16px}.leader-details{padding:16px 12px}.leader-metrics{gap:24px}.leader-identity strong{font-size:14px}.leader-identity small{font-size:12px}.stats .panel{padding:14px}}
 @media(max-width:420px){.leader-main{flex-wrap:wrap}.leader-chevron{margin-left:auto}.leader-identity{flex-basis:calc(100% - 70px)}.leader-speed{margin-left:54px;text-align:left;display:flex;align-items:baseline}.leader-details{grid-template-columns:1fr}.stats{gap:8px}.toolbar{gap:12px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+/* Social layout: section tabs, leaderboard tabs, podium, ranking rows and the "You" card. */
+.member-tabs{position:sticky;top:0;z-index:20;display:flex;gap:4px;margin:14px 0;padding:4px;border-radius:999px;background:#13254a;box-shadow:0 6px 18px rgba(19,37,74,.18)}
+.member-tabs [role=tab]{flex:1;min-height:40px;border:0;border-radius:999px;background:transparent;color:#dbe3f4;font:600 14px/1 inherit;cursor:pointer}
+.member-tabs [role=tab][aria-selected=true]{background:#fff;color:#13254a;font-weight:800}
+.member-tabs [role=tab]:focus-visible{outline:3px solid #f2c94c;outline-offset:2px}
+.member-tab[hidden]{display:none!important}
+.board-tabs{display:flex;gap:18px;padding:12px 16px 0;border-radius:16px 16px 0 0;background:#13254a}
+.board-tab{border:0;border-bottom:3px solid transparent;background:transparent;color:#b9c6e4;font:600 14px/1 inherit;padding:8px 0 10px;cursor:pointer}
+.board-tab[aria-selected=true]{color:#fff;font-weight:800;border-bottom-color:#f2c94c}
+#member-podium .race-podium{margin:0;border-radius:0 0 16px 16px}
+#member-podium{margin-bottom:12px}
+[data-tab=rankings] .leader-metrics{display:none}
+.leader-list{border:0!important;background:transparent;display:flex;flex-direction:column;gap:6px}
+.leader-row{background:#fff;border-radius:14px;box-shadow:0 1px 2px rgba(19,37,74,.06)}
+.leader-row+.leader-row{border-top:0}
+.leader-row.is-mine{box-shadow:inset 0 0 0 2px #2457c5}
+.leader-position{background:transparent!important;color:#5d6a82;font-weight:800;font-size:17px}
+.leader-avatar{flex:0 0 40px;height:40px;border-radius:50%;display:grid;place-items:center;overflow:hidden;background:#e8eefb;color:#2457c5;font-weight:800;font-size:13px}
+.leader-avatar img{width:100%;height:100%;object-fit:cover}
+.leader-identity small{color:#5d6a82}
+.leader-gap{color:#b4313a!important}
+.member-you{position:sticky;bottom:12px;z-index:15;display:flex;align-items:center;gap:12px;margin-top:12px;padding:10px 12px;background:#fff;border:2px solid #2457c5;border-radius:16px;box-shadow:0 8px 24px rgba(19,37,74,.18)}
+.member-you[hidden]{display:none}
+.member-you-rank{width:26px;text-align:center;font-weight:800;font-size:17px;color:#2457c5}
+.member-you .leader-avatar{background:#2457c5;color:#fff}
+.member-you-text{flex:1;min-width:0;display:flex;flex-direction:column}
+.member-you-text small,.member-you-speed small{font-size:12px;color:#5d6a82}
+.member-you-speed{display:flex;flex-direction:column;align-items:flex-end}
+.member-you-speed strong{font-size:16px;font-variant-numeric:tabular-nums}
+@media(max-width:560px){.member-tabs [role=tab]{font-size:13px}.leader-avatar{flex-basis:34px;height:34px}}
+/* Scan an arrival while signed in. */
+.quick-scan{margin:14px 0 0;padding:14px;border-radius:16px;background:#fff;border:1px solid #dbe3f0;box-shadow:0 1px 2px rgba(19,37,74,.06);display:flex;flex-direction:column;gap:10px}
+.quick-scan-head{display:flex;align-items:center;gap:12px}
+.quick-scan-text{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.quick-scan-text small{color:#5d6a82;font-size:13px}
+.quick-scan-start{flex:0 0 auto;min-height:44px;padding:0 18px;border:0;border-radius:12px;background:#2457c5;color:#fff;font:800 15px/1 inherit;cursor:pointer}
+.quick-scan-start:disabled{opacity:.6}
+.quick-scan-video{width:100%;max-height:60vh;border-radius:12px;background:#000;object-fit:cover}
+.quick-scan-stop{align-self:flex-start}
+.quick-scan-manual summary{cursor:pointer;color:#2457c5;font-weight:600;font-size:14px}
+.quick-scan-form{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin-top:8px}
+.quick-scan-form label{flex:1 1 220px;display:flex;flex-direction:column;gap:4px;font-size:13px}
+.quick-scan-status{margin:0;font-size:14px;color:#11795a}
+.quick-scan-status:empty{display:none}
+.quick-scan-status.error{color:#b4313a}
+.quick-scan-pending{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.quick-scan-pending:empty{display:none}
+.quick-scan-pending li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:10px;background:#fdf1dc;color:#7a4a00;font-size:13px}
+@media(max-width:420px){.quick-scan-head{flex-direction:column;align-items:stretch}.quick-scan-start{width:100%}}
+/* Compact one-line ranking rows (override the older stacked phone layout). */
+.member-tab .leader-main{display:flex;flex-wrap:nowrap;align-items:center;gap:10px;padding:10px 12px;background:transparent}
+.member-tab .leader-position{flex:0 0 26px;min-width:26px;width:26px;height:auto;font-size:16px}
+.member-tab .leader-identity{flex:1 1 auto;min-width:0;gap:2px}
+.member-tab .leader-identity strong{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.member-tab .leader-identity small{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.member-tab .leader-identity > span{justify-self:start;font-size:10px;padding:1px 7px}
+.member-tab .leader-speed{flex:0 0 auto;margin:0;display:flex;flex-direction:column;align-items:flex-end;text-align:right;gap:1px}
+.member-tab .leader-speed strong{font-size:16px;color:#16223a}
+.member-tab .leader-chevron{display:none}
+.member-tab .leader-row[class*="podium-"]{border-left:0;background:#fff}
+.member-tabs [role=tab]{padding:0 4px;white-space:nowrap}
+@media(max-width:400px){.member-tabs [role=tab]{font-size:12.5px}}

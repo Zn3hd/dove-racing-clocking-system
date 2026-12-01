@@ -67,6 +67,9 @@ def test_admin_layout_navigation_and_evidence(page, preview, width, height):
 def test_member_details_and_signout(page, preview, width, height):
     page.set_viewport_size({'width': width, 'height': height})
     page.goto(preview + 'member.html')
+    expect(page.locator('#race-feed .feed-post')).to_have_count(1)
+    page.get_by_role('tab', name='Rankings', exact=True).click()
+    expect(page.locator('#member-podium .podium-card')).not_to_have_count(0)
     expect(page.locator('#speed-ranking .leader-main')).to_have_count(6)
     expect(page.locator('#speed-ranking')).to_contain_text('Simulated')
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
@@ -154,3 +157,34 @@ def test_activity_values_are_text_and_unknown_totals_are_not_zero(page, preview)
     expect(page.locator('#command-rate')).to_contain_text('unavailable')
     expect(page.locator('#command-activity-list img, #command-activity-list script')).to_have_count(0)
     expect(page.locator('#command-activity-list')).to_contain_text('<script>bad()</script>')
+
+
+def test_member_scans_an_arrival_without_signing_in_again(page, preview):
+    calls = []
+    entry, claim = '11111111-2222-4333-8444-555555555555', '99999999-2222-4333-8444-555555555555'
+
+    def claims(route):
+        calls.append((route.request.method, route.request.url.split('/clocking/qr/claims')[1], route.request.post_data_json))
+        if route.request.url.endswith('/pending'):
+            route.fulfill(json=[])
+        elif route.request.url.endswith('/confirm'):
+            route.fulfill(json={'claim_id': claim, 'status': 'confirmed', 'event_id': claim})
+        else:
+            route.fulfill(status=202, json={'claim_id': claim, 'entry_id': entry, 'status': 'pending',
+                                            'received_at': '2026-11-17T00:30:05+00:00', 'confirm_by': '2026-11-17T00:40:05+00:00',
+                                            'server_time': '2026-11-17T00:30:05+00:00', 'event_id': None, 'official_result_created': False})
+    page.route('**/clocking/qr/claims**', claims)
+    page.goto(preview + 'member.html')
+    expect(page.get_by_role('button', name='Scan arrival', exact=True)).to_be_visible()
+    page.get_by_text('Use a USB scanner or paste the code', exact=True).click()
+    box = page.get_by_label('Clocking QR text')
+    box.fill('not a code')
+    box.press('Enter')
+    expect(page.locator('.quick-scan-status')).to_contain_text('Scan the full QR code')
+    box.fill('{"version":1,"entry_id":"%s","token":"%s"}' % (entry, 'a' * 40))
+    box.press('Enter')
+    expect(page.locator('.quick-scan-status')).to_contain_text('Arrival recorded and confirmed at 08:30:05')
+    posts = [c for c in calls if c[0] == 'POST']
+    assert posts[0][1] == '' and posts[0][2]['entry_id'] == entry and posts[0][2]['capture_source'] == 'usb_qr'
+    assert posts[1][1] == f'/{claim}/confirm'
+    assert page.evaluate('localStorage.length + sessionStorage.length') == 0

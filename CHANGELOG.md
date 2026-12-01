@@ -7,6 +7,27 @@ gateway `0.1.0`. Official finalization remains disabled in every release.
 
 ## [Unreleased]
 
+### Social race feed
+- The race feed now works like a social app: a composer with **Photo**, **Check-in** and **Weather**
+  tags, post cards with avatar (loft photo or initials), role badge, **likes** and **comments**
+  (newest posts first, the latest two comments shown, "View all" for the rest). Race events are
+  compact notice cards and the winner gets a trophy card. One photo per post (location data removed).
+- New migration `022_social_feed.sql` (comments, likes, post photos).
+
+### Rankings
+- A stepped **podium** (gold in the middle with a crown, silver and bronze either side) with loft
+  avatars, on the admin and member pages.
+- Member rankings have **Members / Guests / Lofts** tabs (Lofts shows each loft's best bird),
+  compact rows with avatar and the **gap to the leader**, and a pinned **"You"** card showing your
+  best bird's position.
+
+### Member page
+- Organised into tabs: **Feed · Rankings · Map · My birds**.
+- **Scan an arrival without signing in again**: members already signed in can scan a pigeon's
+  clocking QR (camera, USB scanner or pasted code) right from the member page. The arrival is
+  recorded and confirmed at once. Scans made earlier on the QR page that still need confirming are
+  listed with a Confirm button.
+
 ### Floating chat
 - Messages moved from a panel in the page to a **chat button at the lower right** of every page
   after sign-in, with an unread badge. It opens a chat window (full screen on phones) with a

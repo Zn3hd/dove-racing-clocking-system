@@ -68,6 +68,7 @@ jobs:
               conn.execute(Path("sql/019_qr_scan_claims.sql").read_text())
               conn.execute(Path("sql/020_ring_registration.sql").read_text())
               conn.execute(Path("sql/021_feed_messages.sql").read_text())
+              conn.execute(Path("sql/022_social_feed.sql").read_text())
           PY
       - name: Compile Python source (catch syntax errors)
         run: python -m compileall -q app tests
