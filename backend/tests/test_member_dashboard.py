@@ -103,3 +103,24 @@ def test_member_standings_exclude_simulated_arrivals_before_ranking(scenario):
     assert member_view.status_code == 200, member_view.text
     assert member_view.json()["entries"] == []
     assert member_view.json()["arrived_entries"] == 0
+
+
+def test_club_members_follow_published_races_without_an_entry(scenario):
+    s = scenario; c = s["client"]; admin = s["headers"](s["admin"]); member = s["headers"](s["member"])
+    club = c.post("/clubs", headers=admin, json={"name": "Followers club"}).json()["id"]
+    assert c.post(f"/clubs/{club}/members", headers=admin, json={"user_id": str(s["member"])}).status_code == 201
+    race = c.post("/races", headers=admin, json={**schedule(), "club_id": club, "name": "Open to follow",
+                                                 "release_latitude": 10, "release_longitude": 125.6}).json()["id"]
+    standings = f"/member/races/{race}/standings"
+    # Drafts stay with the officials.
+    assert race not in [r["id"] for r in c.get("/member/overview", headers=member).json()["races"]]
+    assert c.get(standings, headers=member).status_code == 404
+    assert c.post(f"/races/{race}/open", headers=admin).status_code == 200
+    races = c.get("/member/overview", headers=member).json()["races"]
+    assert {"id": race, "name": "Open to follow", "status": "open"} in races
+    assert c.get(standings, headers=member).status_code == 200
+    assert c.post(f"/races/{race}/feed", headers=admin, json={"body": "Basketing tonight at 7"}).status_code == 201
+    bodies = [p["body"] for p in c.get(f"/races/{race}/feed", headers=member).json()["posts"]]
+    assert "Basketing tonight at 7" in bodies
+    # Members of other clubs still cannot see it.
+    assert c.get(standings, headers=s["headers"](s["other"])).status_code in (403, 404)

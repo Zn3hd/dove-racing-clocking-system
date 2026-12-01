@@ -7,6 +7,11 @@ gateway `0.1.0`. Official finalization remains disabled in every release.
 
 ## [Unreleased]
 
+### Fixed
+- Members can follow every published race of their club (feed, map and live standings) even before
+  they have a bird entered. Before, a member with no entries saw no race and none of the officials'
+  feed posts. Draft races stay visible to officials only.
+
 ### Member page layout
 - The **Feed · Rankings · Map · My birds** tabs are now at the top of the page and stay pinned while
   you scroll.

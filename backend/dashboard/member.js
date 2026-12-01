@@ -217,7 +217,8 @@ document.querySelectorAll(".member-tabs [role=tab]").forEach(tab => {
 
 function draw(data) {
   $("welcome").textContent = "Welcome, " + data.full_name;
-  const races = [...new Map(data.race_entries.map(e => [e.race_id, {id:e.race_id,name:e.race_name,status:e.race_status}])).values()];
+  const races = data.races ? data.races.map(r => ({ id: r.id, name: r.name, status: r.status })) :
+    [...new Map(data.race_entries.map(e => [e.race_id, {id:e.race_id,name:e.race_name,status:e.race_status}])).values()];
   const select = $("standings-race");
   if (!races.some(r => r.id === selectedRace)) selectedRace = races.find(r => r.status === "active")?.id || races[0]?.id || "";
   select.replaceChildren(...races.map(r => {
@@ -267,7 +268,7 @@ async function refresh() {
       raceMapView?.clear(); memberCountdown?.clear(); raceFeed?.clear();
       $("member-schedule-notice").replaceChildren();
       $("member-race-name").textContent = "No race selected";
-      $("member-race-release").textContent = "No registered race entries yet";
+      $("member-race-release").textContent = "No races in your club yet. Ask your club to publish one.";
       for (const id of ["member-arrived","member-transit","member-top-speed","member-participants"]) $(id).textContent = "—";
       $("member-arrived-pct").textContent = "Eligible arrivals";
       $("member-speed-unit").textContent = "Observed · provisional";
