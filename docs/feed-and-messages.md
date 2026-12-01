@@ -21,12 +21,14 @@ page and the guest **QR clocking** page (for the race of the guest's entry).
 Private one-to-one messages between people who share a club: officials, members
 and guests.
 
-- Open **Messages**, choose a person (unread counts are shown) and write.
-- Messages show *sent* or *read*. Opening a conversation marks it read.
+- Tap the **chat button at the lower right** (a red badge shows unread messages). Search or choose a
+  person, then write. On phones the chat fills the screen; on computers it opens in the corner
+  and Enter sends (Shift+Enter for a new line).
+- Messages show *Sent* or *Seen*. Opening a conversation marks it read.
 - Only the two people in a conversation can read it. Club officials cannot read
   other people's messages.
 - Up to 2,000 characters, 20 messages per minute per account; the list refreshes
-  every 15 seconds.
+  every 5 seconds while the chat is open and every 15 seconds otherwise.
 
 ## API
 

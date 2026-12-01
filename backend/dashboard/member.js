@@ -3,7 +3,7 @@ const $ = (id) => document.getElementById(id);
 let raceMapView = null, memberCountdown = null, directorPanel = null, registrationPanel = null, raceFeed = null, messagesPanel = null;
 const feedCall = (method, path, body) => request(path, { method, ...(body !== undefined ? { body: JSON.stringify(body) } : {}) });
 const feed = () => raceFeed || (window.FeedMessages ? (raceFeed = new window.FeedMessages.RaceFeed($("race-feed"), feedCall)) : null);
-const messages = () => messagesPanel || (window.FeedMessages ? (messagesPanel = new window.FeedMessages.Messages($("messages"), feedCall)) : null);
+const messages = () => messagesPanel || (window.FeedMessages ? (messagesPanel = new window.FeedMessages.Chat(feedCall)) : null);
 const registration = () => registrationPanel || (window.Registration ? (registrationPanel = window.Registration.create($("registration"),
   (method, path, body) => request(path, { method, ...(body !== undefined ? { body: JSON.stringify(body) } : {}) }))) : null);
 const countdown = () => memberCountdown || (window.RaceSchedule ? (memberCountdown = new window.RaceSchedule.Countdown($("member-countdown"))) : null);
