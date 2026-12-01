@@ -28,6 +28,16 @@ def convert_speed(mpm: float, unit: str) -> float:
     raise ValueError('Unsupported speed unit')
 
 
+def board(row: dict) -> str:
+    """Guests and members rank separately by account type; a member's QR bird stays a member.
+
+    Rows without an owner role (older callers) fall back to the clocking method.
+    """
+    if row.get('owner_role'):
+        return 'guest' if row['owner_role'] == 'guest' else 'member'
+    return 'guest' if row['clocking_method'] == 'QR' else 'member'
+
+
 def leaderboard(rows: list[dict], mode: str = 'separate') -> list[dict]:
     if mode not in ('combined','separate'):
         raise ValueError('Unsupported leaderboard mode')
@@ -38,7 +48,7 @@ def leaderboard(rows: list[dict], mode: str = 'separate') -> list[dict]:
         velocity = float(row['speed_mpm'])
         if not isfinite(velocity) or velocity < 0:
             raise ValueError('Ranked speed must be finite and nonnegative')
-        group = 'combined' if mode == 'combined' else ('guest' if row['clocking_method'] == 'QR' else 'member')
+        group = 'combined' if mode == 'combined' else board(row)
         groups.setdefault(group, []).append(row)
     result=[]
     for group, entries in groups.items():

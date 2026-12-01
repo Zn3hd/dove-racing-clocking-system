@@ -7,6 +7,17 @@ gateway `0.1.0`. Official finalization remains disabled in every release.
 
 ## [Unreleased]
 
+### QR clocking: scan first, sign in after
+- Guests and members can scan their race QR **before signing in**. The server records the
+  arrival time at the scan and keeps it as a claim; signing in within **10 minutes** confirms it
+  with the scan's time. Unconfirmed claims expire and never count. See `docs/qr-scan-first.md`.
+- After sign-in, scans made on the same phone are confirmed automatically; scans of your entries
+  made elsewhere are listed for you to confirm. Admins can list every claim, and the live race data
+  counts unconfirmed and expired scans (migration `019_qr_scan_claims.sql`).
+- Members can now be registered with QR clocking. Leaderboards split by account type, so a
+  member's QR bird ranks on the member leaderboard, labelled "QR scan".
+- The page is now called **QR clocking** and accepts guest and member accounts.
+
 ### Race schedule, start roles and automatic end
 - Races have a scheduled release time and race end, set before registration opens and locked
   afterwards. See `docs/race-schedule.md`.

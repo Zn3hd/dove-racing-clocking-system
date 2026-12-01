@@ -31,8 +31,8 @@ def register_entry(race_id: UUID, payload: EntryCreate, db: Session = Depends(ge
                 raise HTTPException(422, "Pigeon owner must belong to the race club")
         if pigeon["status"] != "active" or pigeon["verified_at"] is None:
             raise HTTPException(422,"Pigeon must be active and loft verified")
-        if payload.expected_method == "QR" and pigeon["role_code"] != "guest":
-            raise HTTPException(422,"QR guest clocking requires a guest account")
+        if payload.expected_method == "QR" and pigeon["role_code"] not in ("guest", "member"):
+            raise HTTPException(422,"QR clocking requires a guest or member account")
         if payload.expected_method == "RFID" and pigeon["role_code"] == "guest":
             raise HTTPException(422,"Guest entry must use QR")
         existing = db.execute(text("""SELECT id FROM race_entries

@@ -11,7 +11,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 from ..club_access import require_race_admin
 from ..database import get_db
-from ..calculations import speed_mpm, convert_speed, leaderboard
+from ..calculations import speed_mpm, convert_speed, leaderboard, board
 from ..race_operations import operations_summary
 from ..race_schedule import close_expired_races, schedule_summary
 
@@ -48,7 +48,7 @@ def live_snapshot(db, race_id, include_simulated: bool):
     if race['actual_release_at'] is not None:
         events = db.execute(text('''SELECT DISTINCT ON (e.id)
             e.id AS entry_id,e.pigeon_id,e.loft_id,e.distance_meters,e.expected_method AS clocking_method,
-            p.official_ring_number,l.name AS loft_name,u.full_name AS owner_name,c.id AS event_id,c.recorded_at AS arrival_at,
+            p.official_ring_number,l.name AS loft_name,u.full_name AS owner_name,u.role_code AS owner_role,c.id AS event_id,c.recorded_at AS arrival_at,
             c.device_id,c.metadata,gv.decision AS physical_verification,
             v.warnings AS validation_warnings,v.is_simulated,
             EXISTS(SELECT 1 FROM clocking_reviews cr WHERE cr.event_id=c.id AND cr.decision='approve') AS reviewed
@@ -69,7 +69,7 @@ def live_snapshot(db, race_id, include_simulated: bool):
         for event in events:
             velocity = speed_mpm(float(event['distance_meters']), race['actual_release_at'], event['arrival_at'])
             metadata = event['metadata'] or {}
-            rows.append({key: event[key] for key in ('entry_id','pigeon_id','loft_id','clocking_method',
+            rows.append({key: event[key] for key in ('entry_id','pigeon_id','loft_id','clocking_method','owner_role',
                 'official_ring_number','loft_name','owner_name','event_id','arrival_at','device_id','reviewed')})
             rows[-1].update({
                 'distance_meters': float(event['distance_meters']), 'speed_mpm': velocity,
@@ -88,7 +88,7 @@ def live_snapshot(db, race_id, include_simulated: bool):
         row['arrival_order'] = order
         row['rank'], row['leaderboard'] = ranks.get(row['entry_id'], (None,
             'combined' if race['guest_ranking_mode'] == 'combined' else
-            ('guest' if row['clocking_method'] == 'QR' else 'member')))
+            board(row)))
     rows.sort(key=lambda row: (row['leaderboard'], row['rank'] is None, row['rank'] or 0, row['arrival_order']))
     validation = validation_summary(db, race_id)
     snapshot_at = datetime.now(timezone.utc)
@@ -123,7 +123,14 @@ def validation_summary(db, race_id):
         JOIN pigeons p ON p.id=e.pigeon_id
         WHERE v.race_id=:id AND cardinality(v.blocking_flags)>0
         ORDER BY c.received_at DESC,c.id LIMIT 50'''), {'id': race_id}).mappings().all()
-    return {**dict(counts), 'flagged_events': [dict(row) for row in flagged], 'flagged_event_limit': 50}
+    claims = db.execute(text('''SELECT
+            count(*) FILTER(WHERE c.status='pending' AND c.confirm_by>=now()) AS awaiting_confirmation,
+            count(*) FILTER(WHERE c.status='pending' AND c.confirm_by<now()) AS expired_unconfirmed
+        FROM qr_scan_claims c JOIN race_entries e ON e.id=c.entry_id WHERE e.race_id=:id'''),
+        {'id': race_id}).mappings().one()
+    return {**dict(counts), 'flagged_events': [dict(row) for row in flagged], 'flagged_event_limit': 50,
+            'qr_scans_awaiting_confirmation': claims['awaiting_confirmation'],
+            'qr_scans_expired_unconfirmed': claims['expired_unconfirmed']}
 
 
 @router.get('/{race_id}/validation')
@@ -153,8 +160,9 @@ def preview_leaderboard(race_id: UUID, db: Session = Depends(get_db),
                c.recorded_at AS arrival_at,
                gv.decision AS physical_verification,
                gv.verified_at AS physically_verified_at,
-               src.channel AS source_channel
+               src.channel AS source_channel, u.role_code AS owner_role
         FROM race_entries e
+        JOIN lofts l ON l.id=e.loft_id JOIN users u ON u.id=l.user_id
         JOIN clocking_events c ON c.entry_id=e.id
         JOIN clocking_event_validation v ON v.event_id=c.id AND cardinality(v.blocking_flags)=0
         LEFT JOIN guest_arrival_verifications gv ON gv.event_id=c.id
@@ -180,7 +188,7 @@ def preview_leaderboard(race_id: UUID, db: Session = Depends(get_db),
         rows.append({
             "entry_id":event["entry_id"],"pigeon_id":event["pigeon_id"],
             "loft_id":event["loft_id"],"event_id":event["event_id"],
-            "clocking_method":event["clocking_method"],
+            "clocking_method":event["clocking_method"], "owner_role":event["owner_role"],
             "arrival_at":event["arrival_at"],
             "distance_meters":float(event["distance_meters"]),
             "flight_duration_seconds":(event["arrival_at"]-race["actual_release_at"]).total_seconds(),
@@ -201,7 +209,7 @@ def preview_leaderboard(race_id: UUID, db: Session = Depends(get_db),
         row["rank"] = rank[0] if rank else None
         row["leaderboard"] = rank[1] if rank else (
             "combined" if race["guest_ranking_mode"]=="combined" else
-            ("guest" if row["clocking_method"]=="QR" else "member"))
+            board(row))
     rows.sort(key=lambda r:(r["leaderboard"],r["rank"] is None,
                              r["rank"] if r["rank"] is not None else 999999,
                              r["arrival_at"],str(r["entry_id"])))

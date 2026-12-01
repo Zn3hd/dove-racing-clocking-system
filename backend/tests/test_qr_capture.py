@@ -20,9 +20,11 @@ def test_qr_cannot_claim_automatic_or_simulator_capture():
             QRScanRequest(entry_id=uuid4(), token='a' * 48, idempotency_key=uuid4(), capture_source=source)
 
 
-def test_guest_entry_listing_refuses_non_guest_before_querying():
+@pytest.mark.parametrize('role', ['chairman', 'president'])
+def test_qr_entry_listing_refuses_officials_before_querying(role):
+    # Guests and members clock with QR; club officials do not.
     db = MagicMock()
     with pytest.raises(HTTPException) as exc:
-        guest_qr_entries({'id': uuid4(), 'role_code': 'member'}, db)
+        guest_qr_entries({'id': uuid4(), 'role_code': role}, db)
     assert exc.value.status_code == 403
     db.execute.assert_not_called()

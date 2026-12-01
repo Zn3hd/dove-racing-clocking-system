@@ -1,1 +1,12 @@
 .scan-shell{max-width:650px;margin:40px auto;padding:28px;background:#fff;border:1px solid #dce7e9;border-radius:12px}.scan-shell h1{font-size:36px;margin:20px 0 12px}.scan-shell h2{font-size:20px}.scan-shell form{display:grid;gap:16px;margin:20px 0}.scan-note{padding:14px;background:#f0f5f7;border-radius:6px;font-size:13px;line-height:1.6}.scan-actions{display:flex;gap:12px;align-items:center;justify-content:space-between;margin:24px 0}.scan-shell video{width:100%;max-height:420px;background:#152b39;border-radius:8px}#scan-status{white-space:pre-line;overflow-wrap:anywhere;font-size:14px;line-height:1.6}#scan-status.error{color:#a54250}@media(max-width:700px){.scan-shell{margin:12px;padding:20px}.scan-shell h1{font-size:30px}}
+
+.scan-first-button{width:100%;font-size:18px;padding:18px;margin:8px 0}
+#scan-first{border:1px solid #c9d8f7;background:#f4f7fd;border-radius:12px;padding:16px;margin:16px 0}
+#scan-first h2{margin:0 0 6px}#scan-first details{margin-top:8px}#scan-first summary{cursor:pointer;font-weight:600}
+.scan-claims,.scan-pending ul{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
+.scan-claims li,.scan-pending li{display:grid;gap:4px;padding:10px 12px;border-radius:10px;border:1px solid #dde4ee;background:#fff;font-size:14px;overflow-wrap:anywhere}
+.scan-claims li[data-state=pending]{border-color:#ecc98a;background:#fdf1dc}
+.scan-claims li[data-state=confirmed]{border-color:#8fcdb5;background:#e3f3ec}
+.scan-claims li[data-state=expired],.scan-claims li[data-state=failed]{border-color:#e7b3b8;background:#fbe9ea}
+.scan-claim-clock{font-variant-numeric:tabular-nums;font-weight:700}
+.scan-pending{margin:16px 0;padding:14px;border:1px solid #ecc98a;border-radius:12px;background:#fffaf0}

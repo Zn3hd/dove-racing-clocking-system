@@ -23,6 +23,20 @@
     return { entry_id: selectedEntry.toLowerCase(), token };
   }
 
+  /* Scan first: the full QR text names its own entry, so no entry is selected yet. */
+  function parsePayload(raw) {
+    if (typeof raw !== "string" || raw.length > 1024) throw new Error("Scan the clocking QR code supplied by your club.");
+    const text = raw.replace(/[\r\n]+$/, "");
+    if (!text.startsWith("{")) throw new Error("Scan the full QR code. A code without its entry needs you to sign in first.");
+    let data;
+    try { data = JSON.parse(text); } catch { throw new Error("Unreadable clocking QR code."); }
+    if (data?.version !== 1 || typeof data.entry_id !== "string" || !uuid.test(data.entry_id)
+        || typeof data.token !== "string" || !/^[A-Za-z0-9_-]{32,256}$/.test(data.token)) {
+      throw new Error("This is not a race clocking QR code.");
+    }
+    return { entry_id: data.entry_id.toLowerCase(), token: data.token };
+  }
+
   class ScanSession {
     constructor(makeId, prepare = null) { this.makeId = makeId; this.prepare = prepare; this.attempts = new Map(); this.busy = false; }
     clear() { this.attempts.clear(); }
@@ -52,7 +66,7 @@
       } finally { this.busy = false; }
     }
   }
-  const api = { parseScan, ScanSession, isConfirmed };
+  const api = { parseScan, parsePayload, ScanSession, isConfirmed };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.QRClocking = api;
 })(globalThis);

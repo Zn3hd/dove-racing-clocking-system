@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { parseScan, ScanSession } = require('../dashboard/qr-core.js');
+const { parseScan, parsePayload, ScanSession } = require('../dashboard/qr-core.js');
 const entry = '00000000-0000-0000-0000-000000000001';
 const key = '00000000-0000-0000-0000-000000000002';
 const event = '00000000-0000-0000-0000-000000000003';
@@ -54,4 +54,16 @@ test('receipt reconciliation replaces a stale cached acknowledgement', async () 
   session.reconcile(key, { ...ack, status:'invalid' });
   const receipt = await session.submit(token, entry, 'usb_qr', () => { throw new Error('No duplicate send'); });
   assert.equal(receipt.status,'invalid');
+});
+
+test('scan-first payload carries its own entry and rejects bare or foreign codes', () => {
+  const entry = '11111111-2222-4333-8444-555555555555';
+  const token = 'Ab_0-'.repeat(10);
+  const parsed = parsePayload(JSON.stringify({ version: 1, entry_id: entry.toUpperCase(), token }) + '\r\n');
+  assert.deepEqual(parsed, { entry_id: entry, token });
+  assert.throws(() => parsePayload(token), /full QR code/);
+  assert.throws(() => parsePayload('https://example.com/'), /full QR code/);
+  assert.throws(() => parsePayload('{"version":2,"entry_id":"' + entry + '","token":"' + token + '"}'), /not a race clocking/);
+  assert.throws(() => parsePayload('{"version":1,"entry_id":"nope","token":"' + token + '"}'), /not a race clocking/);
+  assert.throws(() => parsePayload('{bad'), /Unreadable/);
 });
