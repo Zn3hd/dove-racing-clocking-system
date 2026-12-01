@@ -7,6 +7,16 @@ gateway `0.1.0`. Official finalization remains disabled in every release.
 
 ## [Unreleased]
 
+### Club rings and self-service registration
+- Admins create batches of club rings with printable one-time QR labels (only a hash of each
+  label code is stored), re-issue lost labels, and link RFID chips to rings at the club.
+  See `docs/ring-registration.md`.
+- Members (Race day page) and guests (QR clocking page) scan a ring label to request a pigeon
+  registration, request race entries with QR or RFID clocking, and follow their requests.
+- A new approval queue in Race operations: approving a pigeon creates it with the ring number and
+  linked chip; approving an entry applies the normal registration checks. Rejections need a reason
+  that the owner sees (migration `020_ring_registration.sql`).
+
 ### QR clocking: scan first, sign in after
 - Guests and members can scan their race QR **before signing in**. The server records the
   arrival time at the scan and keeps it as a claim; signing in within **10 minutes** confirms it

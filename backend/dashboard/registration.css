@@ -1,0 +1,34 @@
+/* Self-service pigeon and race registration (member page and QR clocking page). */
+.registration-panel { display: grid; gap: 10px; }
+.registration-block { border: 1px solid var(--line, #dde4ee); border-radius: var(--radius-control, 10px); padding: 12px; background: var(--surface, #fff); }
+.registration-block summary { cursor: pointer; font-weight: 600; color: var(--signal-blue, #2457c5); }
+.registration-form { display: grid; gap: 10px; margin-top: 10px; }
+.registration-form label { display: grid; gap: 4px; font-size: 13px; font-weight: 600; }
+.registration-form input, .registration-form select { width: 100%; box-sizing: border-box; }
+.registration-video { width: 100%; max-height: 360px; margin-top: 10px; border-radius: 8px; background: #13254a; }
+.registration-status.error { color: var(--stop-red, #b4313a); }
+.registration-requests { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
+.registration-requests li { display: grid; gap: 3px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line, #dde4ee); border-left-width: 4px; font-size: 14px; overflow-wrap: anywhere; }
+.registration-requests li.request-pending { border-left-color: #c98a1a; background: #fdf1dc; }
+.registration-requests li.request-approved { border-left-color: #11795a; background: #e3f3ec; }
+.registration-requests li.request-rejected { border-left-color: #b4313a; background: #fbe9ea; }
+.registration-requests li button { justify-self: start; margin-top: 4px; }
+.scan-registration { margin: 16px 0; }
+
+/* Admin: club rings and approval queue */
+.rings-card h3 { font-size: var(--text-md, 15px); margin: 12px 0 6px; }
+.reg-queue { display: grid; gap: 4px; }
+.reg-row { display: grid; gap: 4px; padding: 10px 0; border-top: 1px solid var(--line, #dde4ee); }
+.ring-list { max-height: 420px; overflow-y: auto; }
+.ring-label-sheet { position: fixed; inset: 0; z-index: 1000; overflow-y: auto; background: #fff; padding: 16px; }
+.ring-label-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 16px; }
+.ring-label-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
+.ring-label { margin: 0; padding: 8px; border: 1px dashed #8794a8; border-radius: 8px; text-align: center; break-inside: avoid; }
+.ring-label img { width: 100%; max-width: 160px; height: auto; image-rendering: pixelated; }
+.ring-label figcaption { font-weight: 700; font-size: 14px; margin-top: 4px; overflow-wrap: anywhere; }
+@media print {
+  body.printing-labels > *:not(#ring-label-sheet) { display: none !important; }
+  .ring-label-sheet { position: static; padding: 0; }
+  .ring-label-bar { display: none; }
+  .ring-label-grid { grid-template-columns: repeat(4, 1fr); }
+}

@@ -6,7 +6,9 @@
   let session = new QRClocking.ScanSession(() => crypto.randomUUID());
   // Scans made before sign-in. Kept in memory only; the QR token is dropped once the server has it.
   const claims = [];
-  let claimTicker = null;
+  let claimTicker = null, registrationPanel = null;
+  const registration = () => registrationPanel || (window.Registration ? (registrationPanel = window.Registration.create($("registration"),
+    (method, path, body) => request(path, method === "GET" ? undefined : (body || {})))) : null);
   function status(text, error = false) { $("scan-status").textContent = text; $("scan-status").classList.toggle("error", error); }
   function stopCamera() {
     cameraRun++;
@@ -24,7 +26,7 @@
     $("scan-outbox").replaceChildren();
     session = new QRClocking.ScanSession(() => crypto.randomUUID());
     $("scan-workspace").hidden = true; $("scan-login").hidden = false;
-    $("scan-pending").hidden = true; $("scan-pending-list").replaceChildren();
+    $("scan-pending").hidden = true; $("scan-pending-list").replaceChildren(); registrationPanel?.clear();
     $("scan-account").textContent = "";
     $("scan-entry").replaceChildren(new Option("Select an entry", ""));
     $("scan-login-form").reset(); $("scan-form").reset();
@@ -253,6 +255,7 @@
       await loadEntries(); await renderOutbox().catch(() => status('Recovery storage is unavailable. Scans cannot be sent until storage is available.',true)); $("scan-token").focus();
       // The arrival time is the scan's receipt time, so confirming last costs nothing.
       await afterSignIn();
+      void registration()?.refresh();
     } catch (error) { if (version === generation && error.name !== "AbortError") signOut(error.message); }
     finally { button.disabled = false; }
   });
