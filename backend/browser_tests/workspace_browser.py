@@ -175,7 +175,11 @@ def test_member_scans_an_arrival_without_signing_in_again(page, preview):
                                             'server_time': '2026-11-17T00:30:05+00:00', 'event_id': None, 'official_result_created': False})
     page.route('**/clocking/qr/claims**', claims)
     page.goto(preview + 'member.html')
-    expect(page.get_by_role('button', name='Scan arrival', exact=True)).to_be_visible()
+    # Tabs are the first thing on the signed-in page; scanning is one round camera button.
+    assert page.evaluate("document.querySelector('#workspace').firstElementChild.classList.contains('member-tabs')")
+    expect(page.locator('#quick-scan')).to_be_hidden()
+    page.get_by_role('button', name='Scan arrival', exact=True).click()
+    expect(page.get_by_role('dialog', name='Scan an arrival')).to_be_visible()
     page.get_by_text('Use a USB scanner or paste the code', exact=True).click()
     box = page.get_by_label('Clocking QR text')
     box.fill('not a code')
@@ -188,3 +192,6 @@ def test_member_scans_an_arrival_without_signing_in_again(page, preview):
     assert posts[0][1] == '' and posts[0][2]['entry_id'] == entry and posts[0][2]['capture_source'] == 'usb_qr'
     assert posts[1][1] == f'/{claim}/confirm'
     assert page.evaluate('localStorage.length + sessionStorage.length') == 0
+    page.get_by_role('button', name='Close', exact=True).click()
+    expect(page.locator('#quick-scan')).to_be_hidden()
+    expect(page.get_by_role('button', name='Scan arrival', exact=True)).to_be_focused()

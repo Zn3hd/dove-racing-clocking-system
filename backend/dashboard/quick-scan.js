@@ -11,16 +11,38 @@
     return node;
   }
 
+  function cameraIcon() {
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(ns, "svg"); svg.setAttribute("viewBox", "0 0 24 24"); svg.setAttribute("aria-hidden", "true");
+    for (const [tag, attrs] of [["path", { d: "M3 8a2 2 0 0 1 2-2h2.2l1.5-2h6.6l1.5 2H19a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" }],
+                                ["circle", { cx: "12", cy: "13", r: "3.6" }]]) {
+      const node = document.createElementNS(ns, tag);
+      for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+      svg.append(node);
+    }
+    return svg;
+  }
+
   class QuickScan {
-    /* call(method, path, body) is the host page's signed-in JSON adapter. */
-    constructor(root, call) {
+    /* call(method, path, body) is the host page's signed-in JSON adapter.
+       fabHost holds the round camera button (hidden with it on sign-out); root is the sheet. */
+    constructor(root, call, fabHost = document.body) {
       this.root = root; this.call = call; this.stream = null; this.run = 0; this.busy = false;
-      root.classList.add("quick-scan");
+      root.classList.add("quick-scan"); root.hidden = true;
+      this.fab = el("button", "scan-fab"); this.fab.type = "button";
+      this.fab.setAttribute("aria-label", "Scan arrival"); this.fab.title = "Scan arrival";
+      this.fab.append(cameraIcon());
+      this.badge = el("span", "scan-fab-badge"); this.badge.hidden = true; this.fab.append(this.badge);
+      fabHost.append(this.fab);
+      this.backdrop = el("div", "scan-backdrop"); this.backdrop.hidden = true;
+      root.before(this.backdrop);
       const head = el("div", "quick-scan-head");
       const text = el("div", "quick-scan-text");
-      text.append(el("strong", "", "Pigeon arrived?"), el("small", "", "Scan its clocking QR. You are signed in, so it is confirmed straight away."));
-      this.startButton = el("button", "quick-scan-start", "Scan arrival"); this.startButton.type = "button";
-      head.append(text, this.startButton);
+      text.append(el("strong", "", "Scan an arrival"), el("small", "", "Point the camera at the bird's clocking QR. You are signed in, so it is confirmed straight away."));
+      this.closeButton = el("button", "quick-scan-close", "×"); this.closeButton.type = "button";
+      this.closeButton.setAttribute("aria-label", "Close");
+      head.append(text, this.closeButton);
+      this.startButton = el("button", "quick-scan-start", "Start camera"); this.startButton.type = "button";
       this.video = el("video", "quick-scan-video"); this.video.hidden = true;
       this.video.muted = true; this.video.setAttribute("playsinline", ""); this.video.setAttribute("aria-label", "QR camera preview");
       this.canvas = el("canvas"); this.canvas.hidden = true;
@@ -35,7 +57,11 @@
       this.form.append(label, send); manual.append(this.form);
       this.status = el("p", "quick-scan-status"); this.status.setAttribute("role", "status");
       this.pending = el("ul", "quick-scan-pending");
-      root.replaceChildren(head, this.video, this.canvas, this.stopButton, manual, this.status, this.pending);
+      root.replaceChildren(head, this.video, this.canvas, this.startButton, this.stopButton, manual, this.status, this.pending);
+      this.fab.addEventListener("click", () => this.open());
+      this.closeButton.addEventListener("click", () => this.close());
+      this.backdrop.addEventListener("click", () => this.close());
+      root.addEventListener("keydown", (event) => { if (event.key === "Escape") this.close(); });
 
       this.startButton.addEventListener("click", () => this.startCamera());
       this.stopButton.addEventListener("click", () => this.stopCamera());
@@ -47,13 +73,26 @@
       document.addEventListener("visibilitychange", () => { if (document.hidden) this.stopCamera(); });
     }
 
+    open() {
+      this.root.hidden = false; this.backdrop.hidden = false; document.body.classList.add("scan-open");
+      this.closeButton.focus();
+      void this.refresh();
+      void this.startCamera();
+    }
+
+    close() {
+      this.stopCamera();
+      this.root.hidden = true; this.backdrop.hidden = true; document.body.classList.remove("scan-open");
+      this.fab.focus();
+    }
+
     say(text, error = false) { this.status.textContent = text; this.status.classList.toggle("error", error); }
 
     stopCamera() {
       this.run += 1;
       if (this.stream) this.stream.getTracks().forEach((track) => track.stop());
       this.stream = null; this.video.srcObject = null; this.video.hidden = true;
-      this.stopButton.hidden = true; this.startButton.disabled = false;
+      this.stopButton.hidden = true; this.startButton.disabled = false; this.startButton.hidden = false;
     }
 
     async startCamera() {
@@ -64,7 +103,7 @@
       try {
         const stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 } } });
         if (run !== this.run || document.hidden) { stream.getTracks().forEach((track) => track.stop()); return; }
-        this.stream = stream; this.video.srcObject = stream; this.video.hidden = false; this.stopButton.hidden = false;
+        this.stream = stream; this.video.srcObject = stream; this.video.hidden = false; this.stopButton.hidden = false; this.startButton.hidden = true;
         await this.video.play();
         this.say("Point the camera at the clocking QR code.");
         const context = this.canvas.getContext("2d", { willReadFrequently: true });
@@ -117,6 +156,8 @@
     async refresh() {
       let rows = [];
       try { rows = await this.call("GET", "/clocking/qr/claims/pending"); } catch { rows = []; }
+      this.badge.hidden = !rows.length; this.badge.textContent = rows.length ? String(rows.length) : "";
+      this.fab.setAttribute("aria-label", rows.length ? `Scan arrival (${rows.length} waiting to confirm)` : "Scan arrival");
       this.pending.replaceChildren(...rows.map((claim) => {
         const item = el("li");
         const text = el("span", "", `${claim.official_ring_number || "Scan"} · scanned ${clockTime(claim.received_at)}`);
@@ -133,7 +174,10 @@
       }));
     }
 
-    clear() { this.stopCamera(); this.pending.replaceChildren(); this.say(""); this.input.value = ""; }
+    clear() {
+      this.stopCamera(); this.root.hidden = true; this.backdrop.hidden = true; document.body.classList.remove("scan-open");
+      this.pending.replaceChildren(); this.badge.hidden = true; this.say(""); this.input.value = "";
+    }
   }
   window.QuickScan = QuickScan;
 })();

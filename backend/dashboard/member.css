@@ -148,14 +148,26 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .member-you-speed{display:flex;flex-direction:column;align-items:flex-end}
 .member-you-speed strong{font-size:16px;font-variant-numeric:tabular-nums}
 @media(max-width:560px){.member-tabs [role=tab]{font-size:13px}.leader-avatar{flex-basis:34px;height:34px}}
-/* Scan an arrival while signed in. */
-.quick-scan{margin:14px 0 0;padding:14px;border-radius:16px;background:#fff;border:1px solid #dbe3f0;box-shadow:0 1px 2px rgba(19,37,74,.06);display:flex;flex-direction:column;gap:10px}
-.quick-scan-head{display:flex;align-items:center;gap:12px}
+/* Scan an arrival while signed in: round camera button and bottom sheet. */
+.scan-fab{position:fixed;right:20px;bottom:96px;z-index:899;width:56px;height:56px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;background:#13254a;color:#fff;box-shadow:0 8px 22px rgba(19,37,74,.32);cursor:pointer}
+.scan-fab svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
+.scan-fab:focus-visible{outline:3px solid #f2c94c;outline-offset:3px}
+.scan-fab-badge{position:absolute;top:-2px;right:-2px;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:#c0392b;color:#fff;font-size:12px;font-weight:800;line-height:20px;text-align:center}
+.scan-fab-badge[hidden]{display:none}
+body.chat-open .scan-fab,body.scan-open .scan-fab,body.scan-open .chat-launcher{display:none}
+.scan-backdrop{position:fixed;inset:0;z-index:940;background:rgba(10,20,40,.45)}
+.scan-backdrop[hidden]{display:none}
+.quick-scan{position:fixed;left:50%;bottom:0;transform:translateX(-50%);z-index:950;width:min(520px,100%);max-height:92vh;overflow:auto;padding:16px 16px calc(18px + env(safe-area-inset-bottom));border-radius:20px 20px 0 0;background:#fff;box-shadow:0 -10px 30px rgba(19,37,74,.25);display:flex;flex-direction:column;gap:12px}
+.quick-scan[hidden]{display:none}
+.quick-scan-head{display:flex;align-items:flex-start;gap:12px}
 .quick-scan-text{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.quick-scan-text strong{font-size:17px}
 .quick-scan-text small{color:#5d6a82;font-size:13px}
-.quick-scan-start{flex:0 0 auto;min-height:44px;padding:0 18px;border:0;border-radius:12px;background:#2457c5;color:#fff;font:800 15px/1 inherit;cursor:pointer}
-.quick-scan-start:disabled{opacity:.6}
-.quick-scan-video{width:100%;max-height:60vh;border-radius:12px;background:#000;object-fit:cover}
+.quick-scan-close{flex:0 0 40px;width:40px;height:40px;min-height:0;padding:0;border:0;border-radius:50%;background:#eef2f8;color:#13254a;font-size:24px;line-height:1;cursor:pointer}
+.quick-scan-start{min-height:46px;border:0;border-radius:12px;background:#2457c5;color:#fff;font:800 15px/1 inherit;cursor:pointer}
+.quick-scan-start[hidden],.quick-scan-stop[hidden]{display:none}
+.quick-scan-video{width:100%;aspect-ratio:1/1;max-height:60vh;border-radius:14px;background:#000;object-fit:cover}
+.quick-scan-video[hidden]{display:none}
 .quick-scan-stop{align-self:flex-start}
 .quick-scan-manual summary{cursor:pointer;color:#2457c5;font-weight:600;font-size:14px}
 .quick-scan-form{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin-top:8px}
@@ -166,7 +178,10 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .quick-scan-pending{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
 .quick-scan-pending:empty{display:none}
 .quick-scan-pending li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:10px;background:#fdf1dc;color:#7a4a00;font-size:13px}
-@media(max-width:420px){.quick-scan-head{flex-direction:column;align-items:stretch}.quick-scan-start{width:100%}}
+@media(max-width:560px){.scan-fab{right:18px;bottom:88px}}
+/* Tabs sit at the very top of the signed-in page. */
+#workspace > .member-tabs{margin:0 0 14px}
+#board-tabs:empty,#member-podium:empty{display:none}
 /* Compact one-line ranking rows (override the older stacked phone layout). */
 .member-tab .leader-main{display:flex;flex-wrap:nowrap;align-items:center;gap:10px;padding:10px 12px;background:transparent}
 .member-tab .leader-position{flex:0 0 26px;min-width:26px;width:26px;height:auto;font-size:16px}

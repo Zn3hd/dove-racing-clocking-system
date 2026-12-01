@@ -7,6 +7,13 @@ gateway `0.1.0`. Official finalization remains disabled in every release.
 
 ## [Unreleased]
 
+### Member page layout
+- The **Feed · Rankings · Map · My birds** tabs are now at the top of the page and stay pinned while
+  you scroll.
+- Scanning is a round **camera button** at the lower right (above the chat button). Tapping it opens
+  a bottom sheet and starts the camera; a red badge shows scans waiting to be confirmed.
+- The empty rankings bar no longer shows when no race is selected.
+
 ### Social race feed
 - The race feed now works like a social app: a composer with **Photo**, **Check-in** and **Weather**
   tags, post cards with avatar (loft photo or initials), role badge, **likes** and **comments**
