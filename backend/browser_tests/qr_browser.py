@@ -34,7 +34,7 @@ def page():
         browser.close()
 
 
-def serve(page, *, lost_response=False, guest=True, rate_limited=False):
+def serve(page, *, lost_response=False, guest=True, rate_limited=False, role=None):
     attempts = []
     def route_request(route):
         path = route.request.url.split('http://localhost:8123')[-1]
@@ -42,7 +42,7 @@ def serve(page, *, lost_response=False, guest=True, rate_limited=False):
         if path == '/auth/login':
             payload = {'access_token': 'test-guest-session'}
         elif path == '/auth/me':
-            payload = {'id':'00000000-0000-0000-0000-000000000009','role': 'guest' if guest else 'member', 'full_name': 'Test guest'}
+            payload = {'id':'00000000-0000-0000-0000-000000000009','role': role or ('guest' if guest else 'member'), 'full_name': 'Test guest'}
         elif path == '/clocking/qr/entries':
             payload = [{'entry_id': ENTRY, 'race_name': 'Test race', 'official_ring_number': 'PH-0001'}]
         elif path == '/clocking/qr/scans':
@@ -135,9 +135,10 @@ def test_camera_denial_keeps_usb_path_available(page):
         page.screenshot(path=os.environ['QR_SCREENSHOT'], full_page=True)
 
 
-def test_non_guest_cannot_open_scanning_workspace(page):
-    attempts = serve(page, guest=False)
-    page.get_by_text('Use your guest account', exact=False).wait_for()
+def test_officials_cannot_open_scanning_workspace(page):
+    # Guests and members clock with QR; club officials do not.
+    attempts = serve(page, role='chairman')
+    page.get_by_text('Use your guest or member account', exact=False).wait_for()
     assert page.locator('#scan-workspace').is_hidden()
     assert attempts == []
 

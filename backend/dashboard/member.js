@@ -70,7 +70,7 @@ function leaderboardRow(e, position, unit, ranked = false) {
   identity.append(element("strong", e.official_ring_number), element("small", new Date(e.arrival_at).toLocaleString()));
   const speed = element("span", undefined, "leader-speed");
   speed.append(element("strong", Number(e.display_speed).toFixed(2)), element("small", unit));
-  const evidence = element("span", e.capture_mode === "simulated" ? "Simulated" : e.capture_mode === "automatic" ? "Auto reader" : e.capture_mode || "Unknown capture", "member-evidence " + (e.capture_mode === "simulated" ? "is-simulated" : ""));
+  const evidence = element("span", e.capture_mode === "simulated" ? "Simulated" : e.clocking_method === "QR" ? "QR scan" : e.capture_mode === "automatic" ? "Auto reader" : e.capture_mode || "Unknown capture", "member-evidence " + (e.capture_mode === "simulated" ? "is-simulated" : ""));
   identity.append(evidence);
   const arrow = element("span", "Details", "leader-chevron");
   arrow.setAttribute("aria-hidden", "true");

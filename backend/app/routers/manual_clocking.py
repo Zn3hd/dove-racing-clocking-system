@@ -31,8 +31,8 @@ def submit_manual_arrival(payload: ManualArrival,
     and idempotency to the existing QR ingestion path. Does not accept user
     arrival timestamps or GPS coordinates.
     """
-    if actor["role_code"] != "guest":
-        raise HTTPException(403, "Guest account required")
+    if actor["role_code"] not in ("guest", "member"):
+        raise HTTPException(403, "Guest or member account required")
     result = submit_qr_scan(
         QRScanRequest(entry_id=payload.entry_id, token=payload.token,
                       idempotency_key=payload.idempotency_key),

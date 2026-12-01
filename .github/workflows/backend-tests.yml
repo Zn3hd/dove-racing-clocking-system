@@ -65,6 +65,7 @@ jobs:
               conn.execute(Path("sql/016_reader_enrollment.sql").read_text())
               conn.execute(Path("sql/017_loft_photos.sql").read_text())
               conn.execute(Path("sql/018_race_schedule.sql").read_text())
+              conn.execute(Path("sql/019_qr_scan_claims.sql").read_text())
           PY
       - name: Compile Python source (catch syntax errors)
         run: python -m compileall -q app tests

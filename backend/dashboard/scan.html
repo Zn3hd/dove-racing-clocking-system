@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <title>Guest QR clocking · Pigeon Racing</title>
+  <title>QR clocking · Pigeon Racing</title>
   <link rel="stylesheet" href="/dashboard/styles.css">
   <link rel="stylesheet" href="/dashboard/scan.css">
   <link rel="stylesheet" href="/dashboard/interface.css">
@@ -20,20 +20,37 @@
   <main class="scan-shell" id="scan-main" tabindex="-1">
     <a class="eyebrow" href="/dashboard/">Pigeon Racing</a>
     <h1>Record an arrival</h1>
-    <p class="muted">Scan your club's QR code with a USB scanner or this device's camera.</p>
+    <p class="muted">Scan your club's QR code with this device's camera or a USB scanner.</p>
     <p class="scan-note">Your arrival is timed when our server receives the scan. The club reviews it before it counts.</p>
     <p id="scan-status" role="status" aria-live="polite"></p>
+    <video id="scan-video" playsinline muted hidden aria-label="QR camera preview"></video>
+    <canvas id="scan-canvas" hidden></canvas>
+    <section id="scan-first" aria-labelledby="scan-first-heading">
+      <h2 id="scan-first-heading">Pigeon arrived? Scan first</h2>
+      <p class="field-help">No need to sign in first. The time is recorded the moment the scan reaches us. Then sign in within 10 minutes to confirm it, or it will not count.</p>
+      <button id="scan-first-camera" class="primary scan-first-button" type="button">Scan arrival with camera</button>
+      <button id="scan-first-stop" class="outline" type="button" hidden>Stop camera</button>
+      <details><summary>Use a USB scanner or paste the code</summary>
+        <form id="scan-first-form" method="post" action="/dashboard/scan.html">
+          <label>Full QR code text<input id="scan-first-token" type="password" autocomplete="off" spellcheck="false" maxlength="1024" required placeholder="Focus here, then scan"></label>
+          <button class="outline" type="submit">Record arrival</button>
+        </form>
+      </details>
+      <ul id="scan-claims" class="scan-claims" aria-label="Scans waiting for confirmation"></ul>
+    </section>
     <section id="scan-login">
-      <h2>Sign in to your guest account</h2>
+      <h2>Sign in to confirm or to scan</h2>
+      <p class="field-help">Guests and members who clock with QR use this page.</p>
       <form id="scan-login-form" method="post" action="/dashboard/scan.html">
         <label>Email<input name="email" type="email" autocomplete="username" required></label>
         <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
         <button class="primary" type="submit">Sign in</button>
       </form>
-      <nav class="role-links" aria-label="Choose sign-in workspace"><a href="/dashboard/">Administrator</a><a href="/dashboard/member.html">Member</a><a href="/dashboard/scan.html" aria-current="page">Guest QR</a></nav>
+      <nav class="role-links" aria-label="Choose sign-in workspace"><a href="/dashboard/">Administrator</a><a href="/dashboard/member.html">Member</a><a href="/dashboard/scan.html" aria-current="page">QR clocking</a></nav>
     </section>
     <section id="scan-workspace" hidden>
       <div class="scan-actions"><strong id="scan-account"></strong><button id="scan-signout" class="outline" type="button">Sign out</button></div>
+      <section id="scan-pending" class="scan-pending" hidden><h2>Scans waiting for your confirmation</h2><p class="field-help">These were scanned for your entries before you signed in. Confirm only scans you made yourself.</p><ul id="scan-pending-list"></ul></section>
       <form id="scan-form" method="post" action="/dashboard/scan.html">
         <label>Your race entry<select id="scan-entry" required><option value="">Select an entry</option></select></label>
         <button id="scan-reload" class="outline small" type="button">Reload entries</button>
@@ -43,8 +60,6 @@
         <p class="field-help">A USB scanner must type text and finish with Enter. Keep this field focused. Retry the same code after a connection failure; the submission ID stays the same until you sign out or close this page.</p>
         <button id="scan-submit" class="primary" type="submit">Submit scan</button>
       </form>
-      <video id="scan-video" playsinline muted hidden aria-label="QR camera preview"></video>
-      <canvas id="scan-canvas" hidden></canvas>
       <p class="field-help">Camera access starts only when you choose it. One code is captured at a time; choose Use camera again for the next scan. Signing out or hiding the page stops the camera.</p>
       <section class="scan-recovery"><div class="recovery-heading"><h2>Submission recovery</h2><button id="scan-recover" class="outline small" type="button">Recover receipts</button></div><details><summary>How recovery works</summary><p>Submission IDs are saved on this device before sending. QR codes and passwords are not saved. After a reload, sign in and recover receipts; if nothing was received, rescan the original code to reuse its submission ID. No arrival is backdated.</p></details><ul id="scan-outbox"></ul></section>
     </section>

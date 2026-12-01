@@ -100,7 +100,7 @@ def issue_qr_token(payload: QRTokenRequest, actor: dict = Depends(require_admin)
             raise HTTPException(404, "Entry not found")
         check_race_admin(db, actor, entry["race_id"])
         check_entry_membership(db, payload.entry_id)
-        if (entry["expected_method"] != "QR" or entry["role_code"] != "guest"
+        if (entry["expected_method"] != "QR" or entry["role_code"] not in ("guest", "member")
                 or entry["status"] != "registered" or entry["race_status"] not in ("open", "active")):
             raise HTTPException(409, "Entry is not eligible for a guest clocking token")
         db.execute(text("""
@@ -133,9 +133,9 @@ def issue_qr_token(payload: QRTokenRequest, actor: dict = Depends(require_admin)
 
 @router.get("/qr/entries")
 def guest_qr_entries(actor: dict = Depends(current_user), db: Session = Depends(get_db)):
-    """Only the signed-in guest's currently released QR entries."""
-    if actor['role_code'] != 'guest':
-        raise HTTPException(403, 'Guest account required')
+    """Only the signed-in owner's currently released QR entries (guests and members)."""
+    if actor['role_code'] not in ("guest", "member"):
+        raise HTTPException(403, 'Guest or member account required')
     rows = db.execute(text('''SELECT e.id AS entry_id,r.name AS race_name,p.official_ring_number
         FROM race_entries e JOIN races r ON r.id=e.race_id
         JOIN pigeons p ON p.id=e.pigeon_id JOIN lofts l ON l.id=e.loft_id
@@ -150,8 +150,8 @@ def guest_qr_entries(actor: dict = Depends(current_user), db: Session = Depends(
 @router.post("/qr/scans", status_code=202, dependencies=[Depends(scan_ip)])
 def submit_qr_scan(payload: QRScanRequest, actor: dict = Depends(current_user),
                    db: Session = Depends(get_db)):
-    if actor["role_code"] != "guest":
-        raise HTTPException(403, "Guest account required")
+    if actor["role_code"] not in ("guest", "member"):
+        raise HTTPException(403, "Guest or member account required")
     consume('qr_scan_account', actor['id'], 120)
     event_id = uuid4()
     with db.begin():
@@ -220,8 +220,8 @@ def submit_qr_scan(payload: QRScanRequest, actor: dict = Depends(current_user),
 
 @router.get('/qr/receipts/{submission_id}')
 def qr_receipt(submission_id: UUID, actor: dict = Depends(current_user), db: Session = Depends(get_db)):
-    if actor['role_code'] != 'guest':
-        raise HTTPException(403, 'Guest account required')
+    if actor['role_code'] not in ("guest", "member"):
+        raise HTTPException(403, 'Guest or member account required')
     consume('qr_receipt_account', actor['id'], 300)
     row = db.execute(text('''SELECT c.id AS event_id,c.entry_id,c.status,c.recorded_at,
         v.blocking_flags,cr.decision AS review_decision,r.status AS race_status

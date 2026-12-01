@@ -1,4 +1,7 @@
-# Guest USB and camera QR clocking
+# Guest and member USB and camera QR clocking
+
+> **Scan first, sign in after:** guests and members can now scan before signing in and confirm
+> within 10 minutes. See [QR clocking: scan first, sign in after](qr-scan-first.md).
 
 Open `/dashboard/scan.html` on the same FastAPI host; the dashboard sign-in page
 links to it. Sign in with a **guest** account. Only that guest's released,
