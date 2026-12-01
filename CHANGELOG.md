@@ -7,6 +7,12 @@ gateway `0.1.0`. Official finalization remains disabled in every release.
 
 ## [Unreleased]
 
+### Floating chat
+- Messages moved from a panel in the page to a **chat button at the lower right** of every page
+  after sign-in, with an unread badge. It opens a chat window (full screen on phones) with a
+  searchable contacts list and a conversation view with bubbles, day separators, Sent/Seen and a
+  composer pinned to the bottom (Enter sends on computers). Updates every 5 seconds while open.
+
 ## [0.6.0] — 2026-12-01
 
 ### Help, version and releases

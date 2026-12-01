@@ -252,6 +252,7 @@ $("#login-form").addEventListener("submit", async (event) => {
       return;
     }
     state.role = user.role;
+    messages()?.refresh();
     scheduleSession(credentials.expires_in);
     form.reset();
     $("#account-name").textContent = user.full_name;
@@ -351,7 +352,7 @@ function showView(view) {
   }
   $(".crumb").textContent = view === "live" ? "/ Live race" : view === "operations" ? "/ Race operations" : "/ Members";
   window.scrollTo(0, 0);
-  if (view === "live") { live.active = true; loadRaces(); messages()?.refresh(); }
+  if (view === "live") { live.active = true; loadRaces(); }
   if (view === 'operations') window.Operations.load();
 }
 
@@ -410,7 +411,7 @@ function feed() {
   return raceFeed;
 }
 function messages() {
-  if (!messagesPanel && window.FeedMessages) messagesPanel = new window.FeedMessages.Messages($("#messages"), feedCall);
+  if (!messagesPanel && window.FeedMessages) messagesPanel = new window.FeedMessages.Chat(feedCall);
   return messagesPanel;
 }
 function countdown() {

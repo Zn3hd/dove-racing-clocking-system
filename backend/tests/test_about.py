@@ -14,8 +14,11 @@ def test_version_is_public_and_matches_health():
 def test_whats_new_lists_the_current_release_first_from_the_changelog():
     data = TestClient(app).get("/whats-new").json()
     assert data["version"] == VERSION
-    first = data["releases"][0]
+    released = [r for r in data["releases"] if r["released"]]
+    first = released[0]
     assert first["title"].startswith(VERSION)
+    # Unreleased entries, when there are any, come first under a plain label.
+    assert all(r["title"] == "Latest changes (not yet in a release)" for r in data["releases"] if not r["released"])
     titles = [section["title"] for section in first["sections"]]
     assert "Race feed and messages" in titles
     items = [item for section in first["sections"] for item in section["items"]]

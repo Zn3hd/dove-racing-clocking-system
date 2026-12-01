@@ -28,7 +28,10 @@ def releases() -> list[dict]:
     found, release, section = [], None, None
     for line in lines:
         if line.startswith("## "):
-            release = {"title": clean(line[3:]).strip("[]").replace("] ", " ").replace("]", ""), "sections": []}
+            title = clean(line[3:]).strip("[]").replace("] ", " ").replace("]", "")
+            if title.lower() == "unreleased":
+                title = "Latest changes (not yet in a release)"
+            release = {"title": title, "sections": [], "released": "unreleased" not in line.lower()}
             found.append(release)
             section = None
         elif release is not None and line.startswith("### "):

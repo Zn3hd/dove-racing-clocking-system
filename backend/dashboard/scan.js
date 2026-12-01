@@ -9,7 +9,7 @@
   let claimTicker = null, registrationPanel = null, raceFeed = null, messagesPanel = null, entryRaces = new Map();
   const feedCall = (method, path, body) => request(path, method === "GET" ? undefined : (body || {}));
   const feed = () => raceFeed || (window.FeedMessages ? (raceFeed = new window.FeedMessages.RaceFeed($("race-feed"), feedCall)) : null);
-  const messages = () => messagesPanel || (window.FeedMessages ? (messagesPanel = new window.FeedMessages.Messages($("messages"), feedCall)) : null);
+  const messages = () => messagesPanel || (window.FeedMessages ? (messagesPanel = new window.FeedMessages.Chat(feedCall)) : null);
   const registration = () => registrationPanel || (window.Registration ? (registrationPanel = window.Registration.create($("registration"),
     (method, path, body) => request(path, method === "GET" ? undefined : (body || {})))) : null);
   function status(text, error = false) { $("scan-status").textContent = text; $("scan-status").classList.toggle("error", error); }
