@@ -205,7 +205,10 @@
         $("scan-pending-list").append(row);
       }
       $("scan-pending").hidden = pending.length === 0;
-    } catch (error) { if (error.name !== "AbortError") status(error.message, true); }
+    } catch {
+      // The pending list is a convenience; never let it replace a more important status message.
+      $("scan-pending").hidden = true;
+    }
   }
 
   /* ---------- Camera ---------- */

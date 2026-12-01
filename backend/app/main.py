@@ -32,12 +32,14 @@ from .routers.race_map import router as race_map_router
 from .routers.qr_claims import router as qr_claims_router
 from .routers.rings import router as rings_router
 from .routers.feed_messages import router as feed_messages_router
+from .routers.about import router as about_router
+from .version import VERSION
 
 from .logging_config import configure_logging, request_line
 
 log = configure_logging()
 
-app = FastAPI(title="Pigeon Racing Clocking System API", version="0.2.0")
+app = FastAPI(title="Pigeon Racing Clocking System API", version=VERSION)
 log.info("startup api_version=%s env=%s", app.version, os.getenv("APP_ENV", "development"))
 
 # Same-origin dashboard: no cross-origin token transmission or frontend build.
@@ -103,7 +105,7 @@ class FlightCalculation(BaseModel):
 
 @app.get("/health")
 def health():
-    return {"status": "ok", "mode": "development", "official_clocking_enabled": False}
+    return {"status": "ok", "mode": "development", "version": VERSION, "official_clocking_enabled": False}
 
 @app.post("/calculations/flight")
 def calculate_flight(payload: FlightCalculation):
@@ -146,3 +148,4 @@ app.include_router(race_map_router)
 app.include_router(qr_claims_router)
 app.include_router(rings_router)
 app.include_router(feed_messages_router)
+app.include_router(about_router)

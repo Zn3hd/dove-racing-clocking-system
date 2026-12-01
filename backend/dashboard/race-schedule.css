@@ -53,3 +53,9 @@
   .schedule-form-grid { grid-template-columns: 1fr; }
   .race-countdown { display: flex; }
 }
+
+.member-help { margin: 24px 0 8px; text-align: center; color: var(--muted, #5d6a82); }
+.help-links { display: inline-flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: center; font-size: 13px; }
+.help-links a { color: inherit; font-weight: 600; }
+
+.login-help{margin:12px 0 0;font-size:13px}.login-help a{font-weight:600}

@@ -2,10 +2,21 @@
 
 All notable changes to the Pigeon Racing Clocking System are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
-Dates use Asia/Manila. Component versions: API `0.2.0`, mobile `0.2.0+2`,
+Dates use Asia/Manila. Component versions: API `0.6.0`, mobile `0.2.0+2`,
 gateway `0.1.0`. Official finalization remains disabled in every release.
 
 ## [Unreleased]
+
+## [0.6.0] — 2026-12-01
+
+### Help, version and releases
+- A **Help** page (`/dashboard/help.html`) with guides for officials, race directors, members and
+  guests, how timing works, and **What's new** built from this changelog. Every dashboard links to
+  it and shows the app version (`GET /version`, also in `GET /health`).
+- Pushing a version tag publishes a GitHub Release with that version's changelog section.
+  See `docs/releases.md`.
+- Fixed: on the QR clocking page, a failed check for scans awaiting confirmation could replace a
+  more important warning.
 
 ### Race feed and messages
 - A race feed on the admin Live race page, the member Race day page and the guest QR clocking page:
