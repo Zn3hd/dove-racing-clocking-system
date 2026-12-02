@@ -108,3 +108,24 @@ def test_icons_load_locally_under_content_security_policy(page, preview, width):
     page.get_by_role('button', name='Members', exact=True).click()
     expect(page.get_by_role('heading', name='Club members')).to_be_visible()
     assert page.evaluate('window.policyViolations') == []
+
+
+@pytest.mark.parametrize('width', [320, 390, 1366])
+@pytest.mark.parametrize('filename', ['index.html', 'member.html', 'scan.html'])
+def test_one_signin_design_for_every_role(page, filename, width):
+    page.set_viewport_size({'width': width, 'height': 800})
+    page.route('http://localhost:8123/dashboard/**', lambda r: r.fulfill(
+        path=str(ASSETS / r.request.url.split('/dashboard/')[-1])))
+    page.goto('http://localhost:8123/dashboard/' + filename)
+    expect(page.locator('.signin-brand')).to_be_visible()
+    expect(page.locator('.signin-title')).to_be_visible()
+    chips = page.locator('.signin .role-links a')
+    expect(chips).to_have_count(3)
+    boxes = [chips.nth(i).bounding_box() for i in range(3)]
+    assert len({round(b['y']) for b in boxes}) == 1, 'Role chips must stay on one row'
+    nav = page.locator('.signin .role-links').bounding_box()
+    assert all(b['x'] >= nav['x'] - 1 and b['x'] + b['width'] <= nav['x'] + nav['width'] + 1 for b in boxes)
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+    if filename == 'member.html':
+        # Signed out: no app header (and so no Sign out button) above the sign-in card.
+        expect(page.locator('#member-main > header')).to_be_hidden()

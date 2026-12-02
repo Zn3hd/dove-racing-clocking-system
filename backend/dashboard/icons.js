@@ -43,9 +43,6 @@
     decorate('#ops-evidence h2, #validation-heading', 'clipboard', 'section-icon');
     decorate('#reader-setup>h2', 'radio', 'section-icon');
     decorate('#telemetry-heading', 'activity', 'section-icon');
-    // Replace the legacy text-symbol illustration with an actual library asset.
-    const flight = document.querySelector('.flight-art .bird');
-    if (flight) { flight.textContent = ''; flight.classList.add('with-icon', 'icon-send'); }
     const signInArrow = document.querySelector('#login-form button span[aria-hidden=true]');
     if (signInArrow) { signInArrow.textContent = ''; signInArrow.classList.add('with-icon', 'icon-arrow-right'); }
   });
