@@ -37,7 +37,7 @@ fairness · 3. maintainability for one developer with AI. Cost and scale come af
 - **Should:** race feed, messages, race map, loft profiles, podium.
 - **Could:** SMS and Messenger clocking · the full Flutter app.
 - **Not this season:** official finalization (ADR 0005) · results across clubs or a federation ·
-  payments · several clubs racing at once.
+  payments · several clubs racing at once (planned after the season: ADR 0008, Backlog).
 
 New requests go to the **Backlog** (section 8) and are only built after an estimate and the
 chairman's approval. During M2 and M3 only fixes are built.
@@ -139,6 +139,20 @@ Written as *Given / When / Then*. Each must pass on staging before M2.
   staging before live, `project-review` skill before each PR (details in `CLAUDE.md`).
 
 ## 9. Backlog (not scheduled; needs approval)
+- **Member self-registration with chairman approval** (Phase A of
+  [ADR 0008](docs/adr/0008-multi-club-and-site-admin.md), ≈3–4 days). Sign up, pick the club,
+  pending until the chairman approves or declines in **Join requests**. Candidate for before the
+  M1 dry run if the chairman approves.
+- **Several clubs, after the first season** (Phase B of ADR 0008, ≈2–3 weeks):
+  - **Site admin** role for the platform owner: separate account, created with the setup secret,
+    two-step sign-in, approves new clubs, suspends clubs, replaces a club's chairman. Cannot run
+    races, change results, read private messages or browse members' data by default; every action
+    logged and visible to the club.
+  - Club sign-up for chairmen, approved by the site admin
+  - Roles per club and a club switcher
+  - Remove single-club assumptions (`clubs.py` refusal, `SELECT id FROM clubs LIMIT 1`)
+  - Cross-club isolation tests
+  - Pricing or sponsorship decision for other clubs
 - Scheduled job (Render cron) for race auto-close instead of closing when a page is opened
 - Error tracking in the API and dashboards
 - Race-day status view for officials (scan rate, device queues, errors)
