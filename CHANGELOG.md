@@ -7,6 +7,12 @@ gateway `0.1.0`. Official finalization remains disabled in every release.
 
 ## [Unreleased]
 
+### Admin live header
+- **Time remaining is the headline** of the live race page; time since release is a small line
+  under it. On phones the order is race → time remaining → schedule change → race selector.
+- Phone navigation reads **Members · Races · Live** on one line; the race selector has its own
+  full-width row above **Reload races**.
+
 ### Sign-in screens
 - **One sign-in design** for officials, members and QR clocking: the same brand, card, fields and
   a role switcher of three chips in one row (no wrapping on small phones). The member sign-in no
