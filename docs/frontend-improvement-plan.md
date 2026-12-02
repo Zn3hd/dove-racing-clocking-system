@@ -51,7 +51,7 @@ plus card titled "Race day") and QR (plain card, tiny 11 px brand link).
   space so the camera button never covers the last post;
   `test_member_page_has_one_race_card_and_a_clear_reading_column`.
 
-## Step 4: type scale, tap targets and contrast (≈1 day)
+## Step 4: type scale, tap targets and contrast (≈1 day) — done
 - Six font sizes only: **12, 14, 16, 20, 28, 40 px** (today the admin page uses 18). Nothing
   below 12 px; 13 px minimum for anything people need to read (podium loft names, feed role
   badges and dates are 10–11.7 px today).
@@ -61,6 +61,17 @@ plus card titled "Race day") and QR (plain card, tiny 11 px brand link).
   (4.16 : 1 → ≥ 4.5 : 1).
 - **Done when** an automated audit (the script used for this review) reports no text under 12 px,
   no targets under 40 px on the main flows and no contrast failures.
+- [x] Done (`polish.css`, loaded last on every page):
+  - Type scale is **12 · 13 · 14 · 16 · 20 · 28 · 40 px** (13 px added for readable small text);
+    the admin page went from 17 sizes to 7, and nothing is under 12 px.
+    `test_text_stays_on_the_type_scale` checks seven screens at phone and desktop width.
+  - Tap targets of 44 px for podium loft links, map + / −, "show more" toggles, feed Hide, Help
+    and What's new links, Sign out, leaderboard tabs and Help navigation. Exempt by the WCAG rule:
+    links inside sentences, the map's attribution link and visually hidden inputs whose label is
+    the target.
+  - Contrast: map pin numbers now sit on darker medal colours; the grey insight note is darker.
+    (The audit's earlier "Live race" warning was a measurement error on a translucent background.)
+  - Unused admin sign-in hero styles removed from `styles.css`, `interface.css` and `theme.css`.
 
 ## Later (backlog)
 - A short style guide page (colours, type scale, buttons, cards) so new screens stay consistent.

@@ -17,11 +17,11 @@ textarea{resize:vertical}
 .role-links a[aria-current=page]{background:#e9effc;color:#204f9c;font-weight:700}
 .visibility-control{display:flex!important;align-items:center;gap:9px;min-height:40px;width:fit-content;margin:0!important;font-size:13px;font-weight:500;cursor:pointer;color:var(--muted)}
 .visibility-control input{appearance:auto;display:inline-block;width:18px!important;height:18px;min-height:18px;margin:0!important;accent-color:var(--blue)}
-.login-story{background:#122447}
-.login-panel .login-note{color:var(--muted);font-size:13px;line-height:1.7}
-.login-panel form{display:grid;gap:16px}
-.login-panel form>label{margin:0}
-.login-panel #login-error:empty{display:none}
+
+
+
+
+
 body[data-surface=member] #login-panel{max-width:480px;margin:28px auto 60px;padding:30px;border-radius:12px}
 body[data-surface=member]:has(#workspace[hidden]) .shell{max-width:1100px}
 body[data-surface=member]:has(#workspace[hidden]) .member-heading{max-width:640px;margin:30px auto;text-align:center}
@@ -120,10 +120,10 @@ body[data-surface=member] header{box-shadow:var(--raised-shadow)}
 body[data-surface=member] .member-race-hero{padding:18px 22px}
 body[data-surface=member] .leaderboard-panel{padding:22px;border:1px solid var(--line);border-radius:14px;box-shadow:var(--panel-shadow)}
 .leader-main:hover,.leader-main[aria-expanded=true]{background:#f1f5fc}
-.login-panel{background:#fbfcff}
-.login-panel .login-card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:32px;box-shadow:var(--raised-shadow)}
-.login-story{background:linear-gradient(155deg,#122447,#1d365a)}
-.login-story h1{color:#fff}
+
+
+
+
 body[data-surface=member] #login-panel{box-shadow:var(--raised-shadow)}
 .scan-shell{border-radius:18px;box-shadow:var(--raised-shadow)}
 .scan-shell>.scan-note{border-left:3px solid #8b75c8;border-radius:6px}
@@ -164,7 +164,7 @@ body[data-surface=member] #login-panel{box-shadow:var(--raised-shadow)}
   .race-context{border-left:0;padding-left:0}
   .race-actions{padding:14px;flex-wrap:wrap}
   .race-disclosure{padding-left:14px;padding-right:14px}
-  .login-panel .login-card{padding:24px 20px}
+  
   body[data-surface=member] .leaderboard-panel{padding:16px}
   body[data-surface=member] .member-race-hero{padding:16px}
 }
@@ -178,8 +178,8 @@ button.with-icon::before,a.with-icon::before{margin:0}
 .sidebar .nav-item.with-icon::before{width:20px;height:20px;flex-basis:20px;opacity:.9}
 .stat-icon-label.with-icon::before{width:16px;height:16px;vertical-align:-3px;opacity:.8;margin-right:6px}
 .section-icon::before{width:22px;height:22px;vertical-align:-3px;margin-right:10px;color:#326dd1}
-.flight-art .bird.with-icon{display:grid;place-items:center;transform:rotate(-12deg)}
-.flight-art .bird.with-icon::before{width:90px;height:90px;margin:0;color:#d4e5ff}
+
+
 .role-links a.with-icon{gap:6px}
 .role-links a.with-icon::before{width:15px;height:15px;flex-basis:15px}
 .race-toolbar,.member-race-hero{border-top:3px solid #8e7ac7}

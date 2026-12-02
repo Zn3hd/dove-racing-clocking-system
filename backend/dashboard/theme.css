@@ -180,8 +180,7 @@ body[data-surface=admin] .sidebar {
   background: var(--loft-navy);
   border-right: 0;
 }
-body[data-surface=admin] .sidebar .brand,
-.login-story .brand { letter-spacing: 0; font-weight: 700; font-size: var(--text-md); }
+body[data-surface=admin] .sidebar .brand{ letter-spacing: 0; font-weight: 700; font-size: var(--text-md); }
 .brand small { letter-spacing: 0; font-weight: 500; text-transform: none; font-size: var(--text-xs); opacity: 0.7; }
 .brand-mark,
 .member-brand-icon {
@@ -390,19 +389,13 @@ tbody tr:hover td { background: #fafbfe; }
 
 /* ---------- Sign-in (admin) ---------- */
 
-.login-story { background: var(--loft-navy); }
-.story-copy h1 { color: #fff; font-stretch: 85%; font-weight: 700; letter-spacing: -0.02em; }
-.story-copy > p:last-child { color: rgba(255, 255, 255, 0.72); }
-.orbit { border-color: rgba(143, 176, 242, 0.35); }
-.story-foot { color: rgba(255, 255, 255, 0.55); font-size: var(--text-xs); }
-.login-panel { background: var(--sky-paper); }
-.login-card {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-panel);
-  box-shadow: var(--shadow-panel);
-  padding: var(--space-6);
-}
+
+
+
+
+
+
+
 .pill {
   border-radius: var(--radius-pill);
   text-transform: none;
@@ -414,9 +407,9 @@ tbody tr:hover td { background: #fafbfe; }
   color: var(--signal-blue-dark);
   padding: 4px 12px;
 }
-.login-card h2 { font-size: var(--text-2xl); letter-spacing: -0.015em; }
-.login-card .primary { min-height: 46px; font-size: var(--text-md); }
-.login-note { color: var(--muted); font-size: var(--text-xs); border-color: var(--line); }
+
+
+
 .role-links a { border-radius: var(--radius-control); font-size: var(--text-sm); }
 .role-links a[aria-current=page] { background: var(--signal-blue-soft); color: var(--signal-blue-dark); }
 
@@ -503,7 +496,6 @@ body[data-surface=member] header {
   #live-view #live-rows td:first-child > .person-email { display: none; }
   #live-view .evidence-labels { display: flex; gap: var(--space-1); flex-wrap: wrap; justify-content: flex-end; }
 
-  .login-card { padding: var(--space-5); }
 }
 
 @media (prefers-reduced-motion: reduce) {
