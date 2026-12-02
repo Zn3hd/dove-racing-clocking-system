@@ -29,11 +29,15 @@ plus card titled "Race day") and QR (plain card, tiny 11 px brand link).
   checks brand, title, one-row chips and no sideways scroll at 320, 390 and 1366 px. The old admin
   hero styles (`.login-layout`, `.login-story`) are now unused; remove them in step 4.
 
-## Step 2: calmer admin live header (≈0.5 day)
+## Step 2: calmer admin live header (≈0.5 day) — done
 - Race status and **time remaining** are the headline; the elapsed clock becomes secondary.
 - Phone: shorter navigation labels ("Members", "Races", "Live") so nothing wraps; the race selector
   gets its own full-width line above "Reload races".
 - **Done when** nothing wraps or truncates in the admin header at 320–390 px.
+- [x] Done: the countdown is the big clock; elapsed time is one small line under it; phones show
+  race → time remaining → schedule change → controls; nav shows "Members / Races / Live" on
+  phones (full names kept for screen readers); `test_admin_live_header_leads_with_time_remaining`.
+  A very long race name can still be cut off inside the native dropdown at 320 px.
 
 ## Step 3: tidier member page (≈1 day)
 - Race picker moves **inside** the race summary card; "Welcome / Updated / Refresh" becomes one

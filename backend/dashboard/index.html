@@ -53,7 +53,7 @@
     <aside class="sidebar">
       <a class="brand" href="/dashboard/"><span class="brand-mark" aria-hidden="true">P</span><span>Pigeon Racing<small>Clocking system</small></span></a>
       <div class="club-label"><span class="eyebrow">Club</span><strong id="sidebar-club">Club workspace</strong></div>
-      <nav aria-label="Workspace"><button id="members-nav" class="nav-item selected" type="button" aria-current="page">Members</button><button id="operations-nav" class="nav-item" type="button">Race operations</button><button id="live-nav" class="nav-item" type="button">Live race</button></nav>
+      <nav aria-label="Workspace"><button id="members-nav" class="nav-item selected" type="button" aria-current="page">Members</button><button id="operations-nav" class="nav-item" type="button" aria-label="Race operations"><span class="nav-long">Race operations</span><span class="nav-short" aria-hidden="true">Races</span></button><button id="live-nav" class="nav-item" type="button" aria-label="Live race"><span class="nav-long">Live race</span><span class="nav-short" aria-hidden="true">Live</span></button></nav>
       <div class="sidebar-bottom"><p class="pilot-label"><span></span> Development pilot</p><p>Race timing and official results are still under development.</p><a href="/docs" target="_blank" rel="noopener">API documentation ↗</a></div>
     </aside>
     <div class="main-shell">
@@ -74,8 +74,8 @@
         </div>
         <section id="live-view" hidden aria-labelledby="live-heading">
           <header class="command-hero">
-            <div class="command-title"><div class="command-title-line"><h1 id="live-heading"><span id="race-hero-title">Select a race</span></h1><span id="live-status" class="command-status">—</span></div><p id="race-hero-subtitle" class="muted">Waiting for race details</p><div id="race-countdown" hidden></div><div id="race-schedule-notice"></div></div>
-            <div class="race-clock"><span id="race-elapsed">--:--:--</span><small id="race-elapsed-label">Waiting for release</small></div>
+            <div class="command-title"><div class="command-title-line"><h1 id="live-heading"><span id="race-hero-title">Select a race</span></h1><span id="live-status" class="command-status">—</span></div><p id="race-hero-subtitle" class="muted">Waiting for race details</p><div id="race-schedule-notice"></div></div>
+            <div class="race-clock"><div id="race-countdown" hidden></div><p class="race-elapsed-line"><span id="race-elapsed">--:--:--</span> <small id="race-elapsed-label">Waiting for release</small></p></div>
             <div class="command-selector live-controls"><label>Selected race<select id="live-race"><option value="">Select a race</option></select></label><button id="reload-races" class="outline" type="button">Reload races</button></div>
             <div class="command-meta"><span id="live-updated">Not synchronized</span><span id="command-last-arrival">No eligible arrivals yet</span><span class="evidence-badge evidence-provisional">Provisional</span></div>
           </header>
