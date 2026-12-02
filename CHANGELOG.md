@@ -7,6 +7,12 @@ gateway `0.1.0`. Official finalization remains disabled in every release.
 
 ## [Unreleased]
 
+### Engineering (M0)
+- Who may follow a race (feed, map, member standings) is now decided by one shared rule,
+  `club_access.race_viewer_role`, with a role-by-page test. No change in who can see what.
+- Added `CLAUDE.md` (working conventions), `docs/adr/` (architecture decisions) and
+  `docs/m0-operations-setup.md` (always-on hosting, staging, backups, alerts, branch protection).
+
 ### Fixed
 - Members can follow every published race of their club (feed, map and live standings) even before
   they have a bird entered. Before, a member with no entries saw no race and none of the officials'
