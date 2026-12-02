@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="/dashboard/registration.css">
   <link rel="stylesheet" href="/dashboard/feed-messages.css">
   <link rel="stylesheet" href="/dashboard/interface.css">
-  <link rel="stylesheet" href="/dashboard/theme.css">
+  <link rel="stylesheet" href="/dashboard/theme.css"><link rel="stylesheet" href="/dashboard/signin.css">
   <script src="/dashboard/time-format.js" defer></script><script src="/dashboard/interface.js" defer></script>
   <script src="/dashboard/vendor/jsQR.js" defer></script>
   <script src="/dashboard/qr-core.js" defer></script>
@@ -23,7 +23,7 @@
 <body data-surface="scan">
   <a class="skip-link" href="#scan-main">Skip to content</a>
   <main class="scan-shell" id="scan-main" tabindex="-1">
-    <a class="eyebrow" href="/dashboard/">Pigeon Racing</a>
+    <a class="signin-brand" href="/dashboard/"><span class="signin-mark" aria-hidden="true">P</span><span><strong>Pigeon Racing</strong><small>Clocking system</small></span></a>
     <h1>Record an arrival</h1>
     <p class="muted">Scan your club's QR code with this device's camera or a USB scanner.</p>
     <p class="scan-note">Your arrival is timed when our server receives the scan. The club reviews it before it counts.</p>
@@ -43,15 +43,15 @@
       </details>
       <ul id="scan-claims" class="scan-claims" aria-label="Scans waiting for confirmation"></ul>
     </section>
-    <section id="scan-login">
-      <h2>Sign in to confirm or to scan</h2>
-      <p class="field-help">Guests and members who clock with QR use this page.</p>
+    <section id="scan-login" class="signin-card signin" aria-labelledby="scan-signin-title">
+      <nav class="role-links" aria-label="Choose sign-in workspace"><a href="/dashboard/">Administrator</a><a href="/dashboard/member.html">Member</a><a href="/dashboard/scan.html" aria-current="page">QR clocking</a></nav>
+      <h2 class="signin-title" id="scan-signin-title">Sign in to confirm or to scan</h2>
+      <p class="signin-lead">For guests, and members who clock with QR.</p>
       <form id="scan-login-form" method="post" action="/dashboard/scan.html">
-        <label>Email<input name="email" type="email" autocomplete="username" required></label>
+        <label>Email address<input name="email" type="email" autocomplete="username" required></label>
         <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
         <button class="primary" type="submit">Sign in</button>
       </form>
-      <nav class="role-links" aria-label="Choose sign-in workspace"><a href="/dashboard/">Administrator</a><a href="/dashboard/member.html">Member</a><a href="/dashboard/scan.html" aria-current="page">QR clocking</a></nav>
     </section>
     <section id="scan-workspace" hidden>
       <div class="scan-actions"><strong id="scan-account"></strong><button id="scan-signout" class="outline" type="button">Sign out</button></div>

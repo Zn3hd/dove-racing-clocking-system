@@ -7,6 +7,11 @@ gateway `0.1.0`. Official finalization remains disabled in every release.
 
 ## [Unreleased]
 
+### Sign-in screens
+- **One sign-in design** for officials, members and QR clocking: the same brand, card, fields and
+  a role switcher of three chips in one row (no wrapping on small phones). The member sign-in no
+  longer shows the app header above the card. Field labels read "Email address" everywhere.
+
 ### Fixed (design audit)
 - The member sign-in screen no longer shows a **Sign out** button before you sign in.
 - Every time is shown the same way, in **Philippine time** with a PHT label. Some screens used

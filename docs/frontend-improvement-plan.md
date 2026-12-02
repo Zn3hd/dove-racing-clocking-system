@@ -16,7 +16,7 @@ desktop width and passing browser tests.
 - [x] **Duplicate leader banner removed while racing.** The podium shows first place; the banner
   now appears only for the **winner** once the race has finished.
 
-## Step 1: one sign-in screen (≈1 day)
+## Step 1: one sign-in screen (≈1 day) — done
 Today there are three designs: admin (navy hero, "A clear view of your club"), member (app header
 plus card titled "Race day") and QR (plain card, tiny 11 px brand link).
 - One shared layout: brand header, a single card, a role chip (Administrator / Member /
@@ -25,6 +25,9 @@ plus card titled "Race day") and QR (plain card, tiny 11 px brand link).
 - QR page keeps "Scan first" above the sign-in form.
 - **Done when** the three screens look like one product at 320, 390 and 1366 px, and the existing
   sign-in browser tests pass unchanged.
+- [x] Done: `signin.css` plus shared markup on all three pages; `test_one_signin_design_for_every_role`
+  checks brand, title, one-row chips and no sideways scroll at 320, 390 and 1366 px. The old admin
+  hero styles (`.login-layout`, `.login-story`) are now unused; remove them in step 4.
 
 ## Step 2: calmer admin live header (≈0.5 day)
 - Race status and **time remaining** are the headline; the elapsed clock becomes secondary.
