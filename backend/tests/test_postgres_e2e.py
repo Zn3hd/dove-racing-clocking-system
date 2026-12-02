@@ -79,6 +79,7 @@ def scenario(monkeypatch):
         db.execute(text("""DELETE FROM race_entries WHERE pigeon_id = ANY(:ids)"""),
                    {"ids":pigeon_ids})
         db.execute(text("DELETE FROM races WHERE created_by = :id"), {"id":admin})
+        db.execute(text("DELETE FROM join_requests WHERE user_id = ANY(:ids) OR club_id IN (SELECT id FROM clubs WHERE created_by=:id)"), {"ids":ids,"id":admin})
         db.execute(text("DELETE FROM club_memberships WHERE club_id IN (SELECT id FROM clubs WHERE created_by=:id)"), {"id":admin})
         db.execute(text("DELETE FROM clubs WHERE created_by=:id"), {"id":admin})
         db.execute(text("DELETE FROM devices WHERE id=ANY(:devices)"), {"devices":device_ids})

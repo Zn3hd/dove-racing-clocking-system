@@ -53,6 +53,7 @@ Code (developer):
 - [x] One race access rule in `club_access.py` with a role-by-page test (ADR 0006) — PR #33
 - [x] `CLAUDE.md`, `docs/adr/`, this plan — PR #33
 - [x] Members follow every published race of their club — PR #32 (merged)
+- [x] Member self-registration with chairman approval (ADR 0008 phase A, approved by the owner)
 - [ ] Merge PR #33
 
 Owner steps (`docs/m0-operations-setup.md`):
@@ -139,10 +140,6 @@ Written as *Given / When / Then*. Each must pass on staging before M2.
   staging before live, `project-review` skill before each PR (details in `CLAUDE.md`).
 
 ## 9. Backlog (not scheduled; needs approval)
-- **Member self-registration with chairman approval** (Phase A of
-  [ADR 0008](docs/adr/0008-multi-club-and-site-admin.md), ≈3–4 days). Sign up, pick the club,
-  pending until the chairman approves or declines in **Join requests**. Candidate for before the
-  M1 dry run if the chairman approves.
 - **Several clubs, after the first season** (Phase B of ADR 0008, ≈2–3 weeks):
   - **Site admin** role for the platform owner: separate account, created with the setup secret,
     two-step sign-in, approves new clubs, suspends clubs, replaces a club's chairman. Cannot run

@@ -13,6 +13,7 @@ function message(text, failure = false) {
 
 function signOut(reason = "") {
   window.Readers?.clear();
+  window.JoinRequests?.clear();
   messagesPanel?.clear();
   window.Operations?.clear();
   locationDraft.request += 1;
@@ -219,6 +220,7 @@ async function loadClub() {
     $("#club-setup").hidden = Boolean(state.club);
     // Race operations opened before the club arrived skipped its load; load it now.
     if (state.club && !$("#operations-view").hidden) window.Operations?.load();
+    if (state.club) window.JoinRequests?.load(state.club.id);
     if (state.club) [state.people, state.lofts] = await Promise.all([
       api(`/participants?club_id=${encodeURIComponent(state.club.id)}`),
       api(`/lofts?club_id=${encodeURIComponent(state.club.id)}`),
@@ -354,6 +356,7 @@ function showView(view) {
   window.scrollTo(0, 0);
   if (view === "live") { live.active = true; loadRaces(); }
   if (view === 'operations') window.Operations.load();
+  if (view === "members" && state.club) window.JoinRequests?.load(state.club.id);
 }
 
 let insightSnapshot = null;
@@ -735,3 +738,6 @@ $("#verify-location").addEventListener("click", async () => {
     $("#location-dialog").removeEventListener("cancel", stopCancel);
   }
 });
+
+// An approved join request becomes a member: refresh the directory.
+document.addEventListener("join-request-approved", () => { if (state.token) loadClub(); });

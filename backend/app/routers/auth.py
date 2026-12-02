@@ -1,4 +1,4 @@
-"""Login for existing accounts. Public self-registration is intentionally disabled."""
+"""Login for existing accounts. Self-registration (routers/join_requests.py) needs club approval."""
 from pydantic import BaseModel, Field
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import text
@@ -19,8 +19,16 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)):
     consume('login_account', payload.email.strip().lower(), 10)
     row = db.execute(text("""SELECT id,password_hash,status,session_version FROM users
         WHERE lower(email)=lower(:email)"""), {"email": payload.email.strip()}).mappings().first()
-    # Avoid revealing whether an email address exists.
-    if not row or row["status"] != "active" or not verify_password(payload.password, row["password_hash"]):
+    # Avoid revealing whether an email address exists: only the right password learns more.
+    if not row or not verify_password(payload.password, row["password_hash"]):
+        raise HTTPException(401, "Invalid email or password")
+    if row["status"] != "active":
+        request = db.execute(text("""SELECT status, decision_reason FROM join_requests WHERE user_id=:id"""),
+                             {"id": row["id"]}).mappings().first()
+        if request and request["status"] == "pending":
+            raise HTTPException(403, "Your request to join the club is waiting for the chairman's approval.")
+        if request and request["status"] == "declined":
+            raise HTTPException(403, "Your request to join the club was declined: " + request["decision_reason"])
         raise HTTPException(401, "Invalid email or password")
     return issue_session(row["id"], row["session_version"])
 

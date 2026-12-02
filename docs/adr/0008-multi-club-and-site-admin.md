@@ -1,7 +1,6 @@
 # 0008 Several clubs, member self-registration and a site admin
 
-**Status:** Proposed (Phase A could start this season with the chairman's approval; Phase B after
-the first season). Would partly supersede [0002](0002-modular-monolith.md)'s single-club scope.
+**Status:** Phase A accepted and built (December 2026); Phase B proposed for after the first season. Would partly supersede [0002](0002-modular-monolith.md)'s single-club scope.
 
 **Context.** Other clubs may want to use the app. Today it is a single-club prototype: a second club
 is refused (`clubs.py`), a few queries pick `SELECT id FROM clubs LIMIT 1` (`club_access.py`,
@@ -15,8 +14,8 @@ chairman is created with a setup secret. Most data is already club-scoped throug
 **Decision (proposed).** (c), in two phases.
 
 *Phase A: member self-registration (≈3–4 days).* A person signs up (name, email, password, phone,
-loft name and location) and picks a club. The account is **pending**: it can sign in but only sees
-"Waiting for your club's approval". The club chairman sees **Join requests** and approves (as
+loft name and location) and picks a club. The account is **pending** and cannot sign in; signing in with the right password says the
+request is waiting (or shows the decline reason), a wrong password says nothing more. The club chairman sees **Join requests** and approves (as
 member or guest) or declines with a reason. Pending accounts cannot clock, post or see member data.
 Sign-up is rate-limited, never auto-approved, and every decision is written to `audit_logs`.
 

@@ -199,3 +199,57 @@ def test_member_scans_an_arrival_without_signing_in_again(page, preview):
     page.get_by_role('button', name='Close', exact=True).click()
     expect(page.locator('#quick-scan')).to_be_hidden()
     expect(page.get_by_role('button', name='Scan arrival', exact=True)).to_be_focused()
+
+
+@pytest.mark.parametrize('width', [320, 390, 1366])
+def test_sign_up_sends_a_join_request(page, preview, width):
+    page.set_viewport_size({'width': width, 'height': 900})
+    sent = []
+    page.route('**/auth/register/clubs', lambda r: r.fulfill(json=[{'id': 'club-demo', 'name': 'Demo racing club'}]))
+    def register(route):
+        sent.append(route.request.post_data_json)
+        route.fulfill(status=202, json={'status': 'pending', 'message': 'Request sent. You can sign in once your club approves it.'})
+    page.route('**/auth/register', register)
+    page.goto(preview + 'register.html')
+    expect(page.locator('#register-club')).to_have_value('club-demo')  # the only club is preselected
+    page.get_by_label('Full name').fill('New Flyer')
+    page.get_by_label('Email address').fill('new@example.test')
+    page.get_by_label('Password', exact=True).fill('short')
+    page.get_by_label('Loft name').fill('Hilltop Loft')
+    page.get_by_role('button', name='Send request').click()
+    expect(page.locator('#register-error')).to_have_text('Use a password of at least 12 characters.')
+    assert sent == []
+    page.get_by_label('Password', exact=True).fill('A-long-enough-password')
+    page.get_by_label('Message to the chairman (optional)').fill('I race from Placer')
+    page.get_by_role('button', name='Send request').click()
+    expect(page.get_by_role('heading', name='Request sent')).to_be_visible()
+    expect(page.locator('#register-done-text')).to_contain_text('Demo racing club')
+    assert sent[0]['club_id'] == 'club-demo' and sent[0]['loft_name'] == 'Hilltop Loft' and sent[0]['latitude'] is None
+    assert sent[0]['message'] == 'I race from Placer'
+    assert page.evaluate('localStorage.length + sessionStorage.length') == 0
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+
+
+def test_chairman_approves_a_join_request_from_the_members_page(page, preview):
+    rows = [{'id': 'jr-1', 'full_name': 'New Flyer', 'email': 'new@example.test', 'phone': None, 'loft_name': 'Hilltop Loft',
+             'loft_address': None, 'latitude': 9.79, 'longitude': 125.49, 'message': 'I race from Placer',
+             'created_at': '2026-12-02T01:00:00+00:00'}]
+    decided = []
+    page.route('**/clubs/club-demo/join-requests', lambda r: r.fulfill(json=rows))
+    def approve(route):
+        decided.append((route.request.url.rsplit('/', 1)[-1], route.request.post_data_json))
+        rows.clear()
+        route.fulfill(json={'id': 'jr-1', 'status': 'approved', 'role': 'guest', 'user_id': 'u', 'loft_id': 'l'})
+    page.route('**/clubs/club-demo/join-requests/jr-1/approve', approve)
+    page.goto(preview)
+    page.get_by_role('button', name='Members', exact=True).click()
+    panel = page.locator('#join-requests')
+    expect(panel).to_be_visible()
+    expect(panel).to_contain_text('New Flyer')
+    expect(panel).to_contain_text('I race from Placer')
+    expect(panel.locator('#join-requests-heading .count')).to_have_text('1')
+    panel.get_by_label('Approve New Flyer as').select_option('guest')
+    panel.get_by_role('button', name='Approve', exact=True).click()
+    expect(panel).to_be_hidden()
+    assert decided == [('approve', {'role': 'guest'})]
+    expect(page.locator('#notice')).to_contain_text('New Flyer approved as guest')
