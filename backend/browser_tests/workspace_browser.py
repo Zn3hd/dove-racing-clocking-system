@@ -276,3 +276,23 @@ def test_admin_live_header_leads_with_time_remaining(page, preview, width):
         card = page.locator('.command-hero').bounding_box()
         assert select['width'] >= card['width'] - 80, 'Race selector gets its own full-width line'
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+
+
+@pytest.mark.parametrize('width', [390, 1366])
+def test_member_page_has_one_race_card_and_a_clear_reading_column(page, preview, width):
+    page.set_viewport_size({'width': width, 'height': 844})
+    page.route('**/clocking/qr/claims/pending', lambda r: r.fulfill(json=[]))
+    page.goto(preview + 'member.html')
+    hero = page.locator('#workspace > .member-race-hero')
+    # The race switcher, refresh and the welcome/updated line all live in the race card.
+    for selector in ('#standings-race', '#refresh', '#welcome', '#sync-status'):
+        expect(hero.locator(selector)).to_have_count(1)
+    expect(page.locator('#workspace .toolbar')).to_have_count(0)
+    expect(hero).to_contain_text('Welcome, Demo member')
+    assert page.locator('#workspace').bounding_box()['width'] <= 722, 'Content stays in a reading column on desktop'
+    # At the end of the page, the floating camera button never covers the last post.
+    page.evaluate('window.scrollTo(0, document.body.scrollHeight)')
+    fab = page.locator('.scan-fab').bounding_box()
+    last = page.locator('#race-feed .feed-card').last.bounding_box()
+    assert last['y'] + last['height'] <= fab['y'] or last['x'] + last['width'] <= fab['x']
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')

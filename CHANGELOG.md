@@ -7,6 +7,12 @@ gateway `0.1.0`. Official finalization remains disabled in every release.
 
 ## [Unreleased]
 
+### Member page
+- **One race card**: the race switcher, Refresh and a small "Welcome · Updated" line now sit inside
+  the race card with its status and countdown; the separate toolbar row and race picker are gone.
+- On computers the feed and rankings sit in a centred reading column. The camera button no longer
+  covers the last post at the end of the page. "Live · not official" is a quiet badge.
+
 ### Join a club (self-registration)
 - New **Ask to join a club** page (`/dashboard/register.html`), linked from the member and QR sign-in
   cards: name, email, phone, password, loft name and address, optional loft location and a message.

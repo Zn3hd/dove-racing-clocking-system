@@ -195,3 +195,28 @@ body.chat-open .scan-fab,body.scan-open .scan-fab,body.scan-open .chat-launcher{
 .member-tab .leader-row[class*="podium-"]{border-left:0;background:#fff}
 .member-tabs [role=tab]{padding:0 4px;white-space:nowrap}
 @media(max-width:400px){.member-tabs [role=tab]{font-size:12.5px}}
+
+/* Step 3: one race card, a centred column, room for the floating buttons. */
+#workspace { max-width: 720px; margin: 0 auto; padding-bottom: 160px; }
+#workspace > .member-race-hero {
+  display: flex; flex-direction: column; gap: 6px; margin: 0 0 14px; padding: 16px 18px;
+  background: #fff; border: 1px solid #dfe6f0; border-top: 1px solid #dfe6f0; border-radius: 16px; box-shadow: 0 1px 2px rgba(19,37,74,.06);
+}
+#workspace .hero-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+#workspace .member-live-pill {
+  display: inline-flex; align-items: center; min-height: 26px; padding: 0 10px; border-radius: 999px;
+  background: #eef2f8; color: #3d4b66; font-size: 12px; font-weight: 700; letter-spacing: 0; text-transform: none; text-decoration: none;
+}
+#workspace .member-race-selector { flex: 1 1 220px; display: flex; align-items: center; gap: 8px; margin: 0; padding: 0; background: none; border: 0; box-shadow: none; border-radius: 0; }
+#workspace .member-race-selector label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+#workspace .member-race-selector select { width: 100%; max-width: none; min-height: 40px; margin: 0; font-size: 14px; }
+#workspace .hero-refresh { min-height: 40px; padding: 0 14px; }
+#workspace .member-race-hero h2 { margin: 6px 0 0; font-size: 20px; }
+#workspace .member-race-hero > p { margin: 0; }
+#workspace .hero-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; margin: 4px 0 0; padding-top: 8px; border-top: 1px solid #eef2f8; font-size: 12px; color: #5d6a82; }
+@media (max-width: 560px) {
+  #workspace .hero-top { display: grid; grid-template-columns: 1fr auto; }
+  #workspace .member-race-selector { grid-column: 1 / -1; grid-row: 2; }
+}
+#workspace .member-live-pill { justify-self: start; }
+body[data-surface=member]:has(#workspace:not([hidden])) .member-heading { max-width: 720px; margin-left: auto; margin-right: auto; }

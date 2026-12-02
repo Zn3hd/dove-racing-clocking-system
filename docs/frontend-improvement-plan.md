@@ -39,13 +39,17 @@ plus card titled "Race day") and QR (plain card, tiny 11 px brand link).
   phones (full names kept for screen readers); `test_admin_live_header_leads_with_time_remaining`.
   A very long race name can still be cut off inside the native dropdown at 320 px.
 
-## Step 3: tidier member page (≈1 day)
+## Step 3: tidier member page (≈1 day) — done
 - Race picker moves **inside** the race summary card; "Welcome / Updated / Refresh" becomes one
   small line in that card (the extra toolbar row goes).
 - Desktop: the feed and rankings sit in a centred column (~680 px) instead of 1,340 px lines.
 - The camera button never covers content (bottom padding equal to the button stack).
 - "Live, not official" becomes a quiet badge instead of a link-like highlight.
 - **Done when** the first screen on a phone shows tabs, race, status and the first post.
+- [x] Done: one race card (badge, race switcher, Refresh, status, "Welcome · Updated" line); the
+  toolbar row and the separate picker card are gone; a 720 px reading column on desktop; bottom
+  space so the camera button never covers the last post;
+  `test_member_page_has_one_race_card_and_a_clear_reading_column`.
 
 ## Step 4: type scale, tap targets and contrast (≈1 day)
 - Six font sizes only: **12, 14, 16, 20, 28, 40 px** (today the admin page uses 18). Nothing
