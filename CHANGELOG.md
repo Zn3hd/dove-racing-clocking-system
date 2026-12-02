@@ -15,6 +15,7 @@ gateway `0.1.0`. Official finalization remains disabled in every release.
   300-hour clock.
 - While a race runs, the leader appears only on the podium; the banner above it is for the winner.
 - Plan for the remaining design work: `docs/frontend-improvement-plan.md`.
+
 ### Engineering (M0)
 - Who may follow a race (feed, map, member standings) is now decided by one shared rule,
   `club_access.race_viewer_role`, with a role-by-page test. No change in who can see what.
