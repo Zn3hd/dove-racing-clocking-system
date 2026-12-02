@@ -2,6 +2,7 @@
 from fastapi import APIRouter, Depends, HTTPException
 from uuid import UUID
 from .results_preview import live_snapshot
+from ..club_access import race_viewer_role
 from ..race_schedule import close_expired_races
 from sqlalchemy import text
 from sqlalchemy.orm import Session
@@ -75,18 +76,7 @@ def member_overview(db: Session = Depends(get_db),
 def member_race_standings(race_id: UUID, db: Session = Depends(get_db),
                          actor: dict = Depends(require_member)):
     """Public-to-participants race standings; never expose private device/loft evidence."""
-    allowed = db.execute(text("""
-        SELECT 1 FROM races r
-        WHERE r.id=:race AND r.status <> 'draft' AND (
-              EXISTS (SELECT 1 FROM club_memberships m WHERE m.club_id=r.club_id
-                      AND m.user_id=:owner AND m.club_role='member')
-           OR (r.club_id IS NULL AND EXISTS (
-              SELECT 1 FROM race_entries e JOIN lofts l ON l.id=e.loft_id
-              WHERE e.race_id=r.id AND l.user_id=:owner AND e.status='registered')))
-        LIMIT 1
-    """), {"race":race_id,"owner":actor["id"]}).first()
-    if not allowed:
-        raise HTTPException(404, "Race not found")
+    race_viewer_role(db, actor, race_id, guests=False, published_only=True)
     close_expired_races(race_id)
     preview = live_snapshot(db, race_id, include_simulated=False)
     photos = set(db.execute(text("""SELECT loft_id FROM loft_photos WHERE loft_id = ANY(:ids)"""),

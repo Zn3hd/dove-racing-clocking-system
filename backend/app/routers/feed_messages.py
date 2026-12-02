@@ -19,7 +19,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from ..auth import current_user
-from ..club_access import check_race_admin
+from ..club_access import check_race_admin, race_viewer_role
 from ..database import get_db
 from ..race_schedule import close_expired_races
 from ..rate_limits import consume
@@ -53,18 +53,7 @@ def post_system(db: Session, race_id, topic: str, body: str) -> None:
 
 def race_viewer(db: Session, actor: dict, race_id: UUID) -> bool:
     """Club admins, members and guests of the race's club. Returns True for admins."""
-    if actor["role_code"] in ADMIN_ROLES:
-        try:
-            check_race_admin(db, actor, race_id)
-            return True
-        except HTTPException:
-            pass
-    allowed = db.execute(text("""SELECT EXISTS(SELECT 1 FROM races r JOIN club_memberships m
-        ON m.club_id=r.club_id WHERE r.id=:race AND m.user_id=:actor)"""),
-        {"race": race_id, "actor": actor["id"]}).scalar()
-    if not allowed:
-        raise HTTPException(404, "Race not found")
-    return False
+    return race_viewer_role(db, actor, race_id) == "admin"
 
 
 def add_finish_notices(db: Session, race_id: UUID) -> None:

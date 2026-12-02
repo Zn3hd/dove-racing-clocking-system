@@ -15,7 +15,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from ..auth import current_user
-from ..club_access import check_loft_admin, check_race_admin
+from ..club_access import check_loft_admin, check_race_admin, race_viewer_role
 from ..database import get_db
 from ..rate_limits import consume
 from .results_preview import live_snapshot
@@ -42,15 +42,7 @@ def race_viewer(db: Session, actor: dict, race_id: UUID) -> bool:
         return True
     if actor["role_code"] != "member":
         raise HTTPException(403, "Member or administrator account required")
-    allowed = db.execute(text("""
-        SELECT EXISTS(SELECT 1 FROM races r JOIN club_memberships m ON m.club_id=r.club_id
-                      WHERE r.id=:race AND m.user_id=:actor AND m.club_role='member')
-            OR EXISTS(SELECT 1 FROM race_entries e JOIN lofts l ON l.id=e.loft_id
-                      JOIN races r ON r.id=e.race_id
-                      WHERE e.race_id=:race AND r.club_id IS NULL AND l.user_id=:actor)
-    """), {"race": race_id, "actor": actor["id"]}).scalar()
-    if not allowed:
-        raise HTTPException(404, "Race not found")
+    race_viewer_role(db, actor, race_id, guests=False)
     return False
 
 

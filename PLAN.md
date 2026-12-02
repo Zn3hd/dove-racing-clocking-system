@@ -1,0 +1,147 @@
+# Delivery plan: from testing to the first real race season
+
+The single source of truth for **what we are doing next and why**. Read it with `CLAUDE.md`
+(how we work) before starting any task. Update the checkboxes and the **Status** line when
+something changes; record decisions in `docs/adr/`. The older `docs/development-roadmap.md` is
+history.
+
+**Status (2 Dec 2026):** M0 in progress. Code part in PR #33 (CI green, awaiting merge); owner
+steps 1–5 in `docs/m0-operations-setup.md` not started. Live: v0.6.0 + unreleased changes on
+Render (free tier) with Neon (free tier).
+
+---
+
+## 1. Goal and success
+Give the club **fair, trusted provisional clocking** and a place to follow races together.
+
+The season is a success when:
+- every arrival is recorded with the right server time and **none are lost**,
+- officials can run a race end to end (schedule → start → clocking → review → close) without help,
+- members and guests can clock, follow the feed, rankings and map from their phones.
+
+**Quality priorities (in order):** 1. timing integrity and reliability · 2. security and
+fairness · 3. maintainability for one developer with AI. Cost and scale come after.
+
+## 2. People
+| Who | Role in the plan |
+|---|---|
+| Club chairman and officials | Approve rules, costs and the go-live date; sign off acceptance tests |
+| Race directors | Run each race; first to report race-day problems |
+| Members | Clock with RFID or QR, follow races |
+| Guests | Clock with QR, follow the race feed |
+| Owner/developer | Builds, deploys and supports; holds Render, Neon and GitHub accounts |
+
+## 3. Scope for the season
+- **Must:** RFID and QR clocking · race schedule, start, auto-close and reschedule · live standings
+  · official review of flagged arrivals · ring registration · member and guest access.
+- **Should:** race feed, messages, race map, loft profiles, podium.
+- **Could:** SMS and Messenger clocking · the full Flutter app.
+- **Not this season:** official finalization (ADR 0005) · results across clubs or a federation ·
+  payments · several clubs racing at once.
+
+New requests go to the **Backlog** (section 8) and are only built after an estimate and the
+chairman's approval. During M2 and M3 only fixes are built.
+
+---
+
+## 4. Milestones
+
+### M0 Stabilize (3–6 days) — *in progress*
+Make the platform safe to run real races on.
+
+Code (developer):
+- [x] One race access rule in `club_access.py` with a role-by-page test (ADR 0006) — PR #33
+- [x] `CLAUDE.md`, `docs/adr/`, this plan — PR #33
+- [x] Members follow every published race of their club — PR #32 (merged)
+- [ ] Merge PR #33
+
+Owner steps (`docs/m0-operations-setup.md`):
+- [ ] 1. Always-on Render instance; note the region (ADR 0007, needs club approval of cost)
+- [ ] 2. Staging service on `develop` with its own Neon branch
+- [ ] 3. Neon without auto-suspend, restore window ≥ 7 days, **restore drill done**
+- [ ] 4. Uptime alerts on `/health` to the owner's phone
+- [ ] 5. Branch protection on `develop` and `main` (developer can do this via the API on request)
+
+**Done when** all boxes above are ticked and `/health` answers instantly after hours idle.
+
+### M1 Dry run (1–2 weeks)
+Prove race day works with real people and devices, on staging.
+- [ ] Mock race on staging (GitHub Actions → Mock race, `base_url` = staging)
+- [ ] Load test on staging: 20+ scans within 10 seconds across 5+ lofts
+- [ ] Training race with 5–10 lofts using real phones, readers and QR labels
+- [ ] Officials run the whole race flow themselves using in-app Help
+- [ ] Acceptance tests in section 5 signed off by the chairman
+- [ ] Fix list from the dry run triaged (must-fix before M2 vs backlog)
+
+### M2 Training races (2–4 weeks)
+Real conditions, fixes only.
+- [ ] 2–3 real training races on the live service
+- [ ] 15-minute review after each race: what failed, what confused people, what to change
+- [ ] Before-race snapshot (`before-<date>` Neon branch) taken every race day
+- [ ] No open critical bugs at the end of M2
+
+### M3 Season launch (1 week)
+- [ ] Feature freeze one week before the first season race
+- [ ] Release **v1.0** (CHANGELOG, GitHub release, version shows in Help)
+- [ ] Release checklist (section 7) complete
+- [ ] Owner on standby for the first race days
+
+---
+
+## 5. Acceptance tests (sign-off for M1)
+Written as *Given / When / Then*. Each must pass on staging before M2.
+
+1. **Simultaneous arrivals.** Given 11 birds arriving within 10 seconds across 5 lofts, when they
+   are scanned (RFID and QR), then all 11 are recorded, each within 2 seconds of its scan.
+2. **Offline loft.** Given a loft with no mobile data, when it reconnects, then queued scans arrive
+   with their original order and receipt-time rules applied.
+3. **Scan first, sign in after.** Given a guest scans before signing in, when they sign in within 10
+   minutes, then the arrival counts with the scan time; after 10 minutes it does not.
+4. **Signed-in member scan.** Given a signed-in member taps the camera button, when they scan,
+   then the arrival is confirmed at once and appears in the rankings within 15 seconds.
+5. **Scheduled close.** Given a race with a scheduled end, when the end passes, then clocking
+   closes and the closed and winner notices appear in the feed.
+6. **Access.** Given a member with no entries, then they see the club's published races, feed and
+   map; a member of another club sees nothing; drafts are hidden from members.
+7. **Flagged arrivals.** Given an arrival over the maximum speed or with a GPS/VPN warning, then it
+   is flagged for officials and does not silently rank.
+
+## 6. Risks
+| Risk | Effect | Mitigation | Owner |
+|---|---|---|---|
+| Free hosting sleeps or pauses | Late arrival times, lost scans | M0 steps 1 and 3 | Owner |
+| Data loss (bad migration, expired plan) | Season records gone | Restore window, drill, pre-race snapshots | Owner |
+| Poor connectivity at lofts | Delayed scans | Device queues; acceptance test 2 | Developer |
+| Reader hardware supply or faults | Lofts cannot clock by RFID | QR fallback; spare readers | Club |
+| GPS/VPN cheating | Unfair results | Flags plus official review; acceptance test 7 | Officials |
+| Scope creep during M2/M3 | Instability before the season | Change control (section 8) | Owner |
+| Single maintainer | Nobody else can fix issues | `CLAUDE.md`, ADRs, docs, handover | Owner |
+
+## 7. Release checklist (every release, and v1.0)
+- [ ] All CI checks green; browser tests pass
+- [ ] Migrations tried on staging first
+- [ ] Neon `before-<date>` branch taken; rollback = redeploy previous commit + restore branch
+- [ ] Uptime alert active; `/health` OK; version visible in Help
+- [ ] CHANGELOG moved from Unreleased to the new version; GitHub release published
+- [ ] Release in a quiet window (not on a race day); owner available afterwards
+
+**Handover to the club (before v1.0):**
+- [ ] Guides for officials, race directors, members and guests (in-app Help)
+- [ ] Who holds which accounts (Render, Neon, GitHub, domain) and how passwords are kept
+- [ ] Support terms: how to report problems, response time on race days, bugs vs new requests
+
+## 8. Ways of working
+- **Weekly update** to the chairman (5 lines): done · next · blockers · risks · decisions needed.
+- **Race day:** one group chat for problems; owner on standby.
+- **Change control:** new request → backlog with a rough estimate → chairman approves → built in a
+  later slice. M2/M3: fixes only.
+- **Engineering:** one bounded change per branch and PR, tests first for bugs, CI must pass,
+  staging before live, `project-review` skill before each PR (details in `CLAUDE.md`).
+
+## 9. Backlog (not scheduled; needs approval)
+- Scheduled job (Render cron) for race auto-close instead of closing when a page is opened
+- Error tracking in the API and dashboards
+- Race-day status view for officials (scan rate, device queues, errors)
+- Move photos from PostgreSQL to file storage when the database passes ~1 GB
+- Weekly dependency updates (Dependabot) and monthly `vuln-scan`
+- Official finalization, once the club writes the rules (would supersede ADR 0005)
