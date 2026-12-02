@@ -1,6 +1,6 @@
 /* Shared sign-in affordances. No credentials or clocking evidence are persisted. */
 (() => {
-  for (const formId of ['login-form', 'scan-login-form']) {
+  for (const formId of ['login-form', 'scan-login-form', 'register-form']) {
     const form = document.getElementById(formId);
     const password = form?.querySelector('input[name=password]');
     if (!password) continue;

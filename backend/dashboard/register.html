@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Join a club · Pigeon Racing</title>
+  <link rel="stylesheet" href="/dashboard/theme.css"><link rel="stylesheet" href="/dashboard/signin.css">
+  <script src="/dashboard/interface.js" defer></script>
+  <script src="/dashboard/register.js" defer></script>
+</head>
+<body data-surface="register">
+  <main class="signin" id="register-main" aria-labelledby="register-title">
+    <a class="signin-brand" href="/dashboard/member.html"><span class="signin-mark" aria-hidden="true">P</span><span><strong>Pigeon Racing</strong><small>Clocking system</small></span></a>
+    <section class="signin-card" id="register-card">
+      <h1 class="signin-title" id="register-title">Ask to join a club</h1>
+      <p class="signin-lead">Your club's chairman approves every request. You can sign in once it is approved.</p>
+      <form id="register-form" novalidate>
+        <label>Club<select name="club_id" id="register-club" required><option value="">Loading clubs…</option></select></label>
+        <label>Full name<input name="full_name" autocomplete="name" required maxlength="200"></label>
+        <label>Email address<input name="email" type="email" autocomplete="email" required maxlength="250"></label>
+        <label>Phone (optional)<input name="phone" type="tel" autocomplete="tel" maxlength="40"></label>
+        <label>Password<input name="password" type="password" autocomplete="new-password" required minlength="12" maxlength="256"></label>
+        <p class="signin-hint">At least 12 characters.</p>
+        <label>Loft name<input name="loft_name" required maxlength="200" placeholder="e.g. Hilltop Loft"></label>
+        <label>Loft address (optional)<input name="loft_address" autocomplete="street-address" maxlength="500"></label>
+        <div class="register-location">
+          <button type="button" class="register-gps" id="register-gps">Use my loft's location</button>
+          <p class="signin-hint" id="register-gps-status" role="status">Optional. Stand at your loft and tap the button; the club verifies it later. Do not use a VPN.</p>
+        </div>
+        <label>Message to the chairman (optional)<textarea name="message" maxlength="500" rows="3"></textarea></label>
+        <p id="register-error" class="error" role="alert"></p>
+        <button type="submit">Send request</button>
+      </form>
+      <p class="signin-note">Already approved? <a href="/dashboard/member.html">Member sign in</a> · <a href="/dashboard/scan.html">QR clocking</a></p>
+      <p class="signin-help"><a href="/dashboard/help.html">Help</a><a href="/dashboard/help.html#whats-new">What's new</a></p>
+    </section>
+    <section class="signin-card" id="register-done" hidden tabindex="-1" aria-labelledby="register-done-title">
+      <h1 class="signin-title" id="register-done-title">Request sent</h1>
+      <p class="signin-lead" id="register-done-text"></p>
+      <p class="signin-note">You will be able to sign in once the chairman approves your request. If it is declined, signing in shows the reason.</p>
+      <p class="signin-help"><a href="/dashboard/member.html">Go to sign in</a></p>
+    </section>
+  </main>
+</body>
+</html>

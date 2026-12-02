@@ -32,6 +32,7 @@ from .routers.race_map import router as race_map_router
 from .routers.qr_claims import router as qr_claims_router
 from .routers.rings import router as rings_router
 from .routers.feed_messages import router as feed_messages_router
+from .routers.join_requests import router as join_requests_router
 from .routers.about import router as about_router
 from .version import VERSION
 
@@ -148,4 +149,5 @@ app.include_router(race_map_router)
 app.include_router(qr_claims_router)
 app.include_router(rings_router)
 app.include_router(feed_messages_router)
+app.include_router(join_requests_router)
 app.include_router(about_router)

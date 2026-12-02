@@ -89,3 +89,19 @@ body[data-surface=member]:has(#login-panel:not([hidden])) .member-help { display
 @media (max-width: 360px) { .scan-shell .signin .role-links a { font-size: 12px; } .signin .role-links { gap: 2px; } }
 /* Phones: every sign-in card starts at the top; desktops centre the administrator card. */
 @media (max-width: 700px) { #login-screen.signin { min-height: 0; justify-content: flex-start; } }
+
+/* Sign-up page extras. */
+.signin form select, .signin form textarea {
+  display: block; width: 100%; min-height: 48px; margin: 0; padding: 10px 14px; border: 1px solid #c3cddc; border-radius: 11px;
+  background: #fff; color: var(--si-ink); font: 400 16px/1.35 inherit;
+}
+.signin form textarea { resize: vertical; min-height: 84px; }
+.signin form select:focus-visible, .signin form textarea:focus-visible { outline: 3px solid #9fb6e3; outline-offset: 1px; border-color: var(--si-blue); }
+.signin-hint { margin: 6px 0 0; font-size: 13px; line-height: 1.4; color: var(--si-muted); }
+.register-location { margin: 14px 0 0; }
+.signin .register-gps {
+  min-height: 44px; padding: 0 16px; border: 1px solid #9fb6e3; border-radius: 11px; background: #e8eefb; color: var(--si-blue);
+  font: 700 15px/1 inherit; cursor: pointer;
+}
+.signin-note a { color: var(--si-blue); font-weight: 600; }
+body[data-surface=register] { margin: 0; background: #eef2f8; }

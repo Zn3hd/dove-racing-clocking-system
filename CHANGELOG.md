@@ -7,6 +7,16 @@ gateway `0.1.0`. Official finalization remains disabled in every release.
 
 ## [Unreleased]
 
+### Join a club (self-registration)
+- New **Ask to join a club** page (`/dashboard/register.html`), linked from the member and QR sign-in
+  cards: name, email, phone, password, loft name and address, optional loft location and a message.
+- The request waits for the club's **chairman**, who sees **Join requests** at the top of the
+  Members page and approves (as member or guest) or declines with a reason. Nothing is approved
+  automatically; every decision is in the audit log.
+- Until approved the account cannot sign in. With the right password, signing in says the request
+  is waiting (or shows the decline reason); a wrong password reveals nothing.
+- New migration `023_join_requests.sql`.
+
 ### Admin live header
 - **Time remaining is the headline** of the live race page; time since release is a small line
   under it. On phones the order is race → time remaining → schedule change → race selector.
