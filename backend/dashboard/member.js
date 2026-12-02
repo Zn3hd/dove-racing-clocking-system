@@ -120,7 +120,7 @@ function leaderboardRow(e, position, unit, ranked = false, leaderSpeed = null) {
 function drawStandings(data) {
   $("member-race-name").textContent = data.race_name || "Selected race";
   $("member-race-release").textContent = data.release_at
-    ? "Released " + new Date(data.release_at).toLocaleString() + ""
+    ? "Released " + PHTime.dateTime(data.release_at)
     : "Not released yet";
   $("member-arrived").textContent = String(data.arrived_entries);
   $("member-transit").textContent = String(Math.max(0, data.registered_entries - data.arrived_entries));
@@ -236,7 +236,7 @@ function draw(data) {
   const entryCards = data.race_entries.map(e => item(e.race_name, [
     ["Ring", e.official_ring_number], ["Race", e.race_status],
     ["Clocking", e.first_unrejected_scan_at ? "Scan detected (provisional)" : "No scan recorded"],
-    ["Detected at", e.first_unrejected_scan_at ? new Date(e.first_unrejected_scan_at).toLocaleString() : "—"]
+    ["Detected at", PHTime.dateTimeSeconds(e.first_unrejected_scan_at)]
   ]));
   $("pigeons").replaceChildren(...(birds.length ? birds : [element("p","No pigeons registered yet.","muted")]));
   $("entries").replaceChildren(...(entryCards.length ? entryCards : [element("p","No race entries yet.","muted")]));
@@ -279,7 +279,7 @@ async function refresh() {
     director()?.refresh();
     registration()?.refresh();
     if (!quickScanPanel?.ready) { void quickScan()?.refresh(); if (quickScanPanel) quickScanPanel.ready = true; }
-    $("sync-status").textContent = "Updated " + new Date().toLocaleTimeString();
+    $("sync-status").textContent = "Updated " + PHTime.clock();
   } catch (err) {
     if (current === generation) $("sync-status").textContent = "Update failed: " + err.message;
   } finally {

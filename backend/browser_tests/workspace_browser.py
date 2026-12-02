@@ -38,6 +38,10 @@ def test_admin_layout_navigation_and_evidence(page, preview, width, height):
     expect(page.locator('.simulated-row')).to_contain_text('Needs review')
     expect(page.locator('#live-rows')).to_contain_text('Too slow to rank')
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), 'Page overflows viewport'
+    # A race released days ago shows days and hours, not a 300-hour clock.
+    expect(page.locator('#race-elapsed')).to_have_text(re.compile(r'^\d+ d \d+ h$'))
+    # While the race runs the podium already shows first place; the banner is only for the winner.
+    expect(page.locator('#race-map .race-winner')).to_be_hidden()
     if width <= 390:
         speed_cell = page.locator('#live-rows tr').first.locator('[data-label="Speed"]')
         evidence_cell = page.locator('#live-rows tr').first.locator('[data-label="Evidence"]')

@@ -7,6 +7,15 @@ gateway `0.1.0`. Official finalization remains disabled in every release.
 
 ## [Unreleased]
 
+### Fixed (design audit)
+- The member sign-in screen no longer shows a **Sign out** button before you sign in.
+- Every time is shown the same way, in **Philippine time** with a PHT label. Some screens used
+  the phone's own time zone and date style.
+- The admin race clock shows days and hours ("15 d 6 h") after the first day instead of a
+  300-hour clock.
+- While a race runs, the leader appears only on the podium; the banner above it is for the winner.
+- Plan for the remaining design work: `docs/frontend-improvement-plan.md`.
+
 ### Engineering (M0)
 - Who may follow a race (feed, map, member standings) is now decided by one shared rule,
   `club_access.race_viewer_role`, with a role-by-page test. No change in who can see what.

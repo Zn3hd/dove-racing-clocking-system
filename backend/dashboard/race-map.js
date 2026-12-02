@@ -184,7 +184,7 @@
         if (!data || !data.race || !data.podium || !Array.isArray(data.lofts)) throw new Error("unexpected response");
         this.data = data;
         this.render(data);
-        this.status.textContent = "Updated " + new Date().toLocaleTimeString();
+        this.status.textContent = "Updated " + (window.PHTime ? PHTime.clock() : new Date().toLocaleTimeString());
       } catch (error) {
         if (version !== this.version) return;
         this.status.textContent = "Map unavailable: " + error.message;
@@ -215,7 +215,7 @@
       const unit = data.race.speed_unit;
       const leader = podium.leader;
       const show = this.showPodium;
-      this.winner.hidden = !leader || !show;
+      this.winner.hidden = !leader || !show || !podium.race_finished;
       this.winner.classList.toggle("is-final", podium.race_finished);
       if (leader) {
         const label = el("span", "race-winner-label", (leader.simulated ? "Test · " : "") + podium.leader_label);
