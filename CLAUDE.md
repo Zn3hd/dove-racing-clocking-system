@@ -3,6 +3,10 @@
 Read this first in every session. It is the map; `docs/codebase-architecture-report-2026-11-28.md`
 is the full overview and `docs/adr/` holds the decisions behind it.
 
+**What to work on next is in [`PLAN.md`](PLAN.md)** (milestones M0–M3, acceptance tests, risks,
+backlog). Check it before starting a task, keep work inside the current milestone, and tick its
+boxes and update its Status line when a step is done. New requests go to its Backlog first.
+
 ## What this is
 One club's pigeon racing platform. It records arrival **evidence** (RFID readers, QR codes, SMS,
 Messenger, web and phone), validates it and shows **provisional** standings. Official
