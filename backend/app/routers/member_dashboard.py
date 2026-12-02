@@ -47,8 +47,21 @@ def member_overview(db: Session = Depends(get_db),
         WHERE l.user_id=:owner
         ORDER BY r.created_at DESC,e.id LIMIT 500
     """), {"owner": actor["id"]}).mappings().all()
+    # Every published race of the member's clubs, so members can follow a race (feed, map,
+    # standings) even before they have a bird entered. Drafts stay with the officials.
+    races = db.execute(text("""
+        SELECT r.id, r.name, r.status, r.created_at FROM races r
+        WHERE r.status <> 'draft' AND (
+              EXISTS (SELECT 1 FROM club_memberships m WHERE m.club_id=r.club_id
+                      AND m.user_id=:owner AND m.club_role='member')
+           OR EXISTS (SELECT 1 FROM race_entries e JOIN lofts l ON l.id=e.loft_id
+                      WHERE e.race_id=r.id AND l.user_id=:owner))
+        ORDER BY CASE r.status WHEN 'active' THEN 0 WHEN 'open' THEN 1 ELSE 2 END, r.created_at DESC
+        LIMIT 100
+    """), {"owner": actor["id"]}).mappings().all()
     return {
         "member_id": actor["id"],
+        "races": [{"id": r["id"], "name": r["name"], "status": r["status"]} for r in races],
         "full_name": actor["full_name"],
         "official": False,
         "refresh_after_seconds": 15,
@@ -63,13 +76,13 @@ def member_race_standings(race_id: UUID, db: Session = Depends(get_db),
                          actor: dict = Depends(require_member)):
     """Public-to-participants race standings; never expose private device/loft evidence."""
     allowed = db.execute(text("""
-        SELECT 1 FROM race_entries e
-        JOIN lofts l ON l.id=e.loft_id
-        JOIN races r ON r.id=e.race_id
-        WHERE e.race_id=:race AND l.user_id=:owner AND e.status='registered'
-          AND (r.club_id IS NULL OR EXISTS (
-              SELECT 1 FROM club_memberships m WHERE m.club_id=r.club_id
-                AND m.user_id=:owner AND m.club_role='member'))
+        SELECT 1 FROM races r
+        WHERE r.id=:race AND r.status <> 'draft' AND (
+              EXISTS (SELECT 1 FROM club_memberships m WHERE m.club_id=r.club_id
+                      AND m.user_id=:owner AND m.club_role='member')
+           OR (r.club_id IS NULL AND EXISTS (
+              SELECT 1 FROM race_entries e JOIN lofts l ON l.id=e.loft_id
+              WHERE e.race_id=r.id AND l.user_id=:owner AND e.status='registered')))
         LIMIT 1
     """), {"race":race_id,"owner":actor["id"]}).first()
     if not allowed:
