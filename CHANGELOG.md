@@ -7,6 +7,15 @@ gateway `0.1.0`. Official finalization remains disabled in every release.
 
 ## [Unreleased]
 
+### Fixed (design audit)
+- The member sign-in screen no longer shows a **Sign out** button before you sign in.
+- Every time is shown the same way, in **Philippine time** with a PHT label. Some screens used
+  the phone's own time zone and date style.
+- The admin race clock shows days and hours ("15 d 6 h") after the first day instead of a
+  300-hour clock.
+- While a race runs, the leader appears only on the podium; the banner above it is for the winner.
+- Plan for the remaining design work: `docs/frontend-improvement-plan.md`.
+
 ### Fixed
 - Members can follow every published race of their club (feed, map and live standings) even before
   they have a bird entered. Before, a member with no entries saw no race and none of the officials'

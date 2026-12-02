@@ -10,6 +10,10 @@
   case everywhere. Radius follows hierarchy: panels 14px, controls 10px, pills round.
 */
 
+/* The hidden attribute always wins over a display rule (e.g. a hidden button styled inline-flex). */
+[hidden] { display: none !important; }
+
+
 @font-face {
   font-family: "Archivo";
   src: url("/dashboard/vendor/archivo/archivo-latin-wdth-normal.woff2") format("woff2");

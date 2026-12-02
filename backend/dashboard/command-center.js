@@ -8,6 +8,7 @@
   let releasedAt = 0, raceOpen = false, lastArrivalAt = 0;
   // Elapsed flight time since release, from the server's release timestamp.
   const elapsed = ms => { const total = Math.max(0, Math.floor(ms / 1000));
+    if (total >= 86400) return `${Math.floor(total / 86400)} d ${Math.floor(total / 3600) % 24} h`;
     return [Math.floor(total / 3600), Math.floor(total / 60) % 60, total % 60].map(n => String(n).padStart(2, '0')).join(':'); };
   function tickClock() {
     if (!releasedAt) { put('race-elapsed', '--:--:--'); put('race-elapsed-label', 'Waiting for release'); return; }

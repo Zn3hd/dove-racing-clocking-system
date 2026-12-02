@@ -56,3 +56,11 @@ def test_signout_clears_prior_member_information(page):
     expect(page.locator('#welcome')).to_have_text('Welcome, Second member')
     page.locator('#signout').click()
     expect(page.locator('#welcome')).to_have_text('')
+
+
+def test_sign_out_is_not_offered_before_sign_in(page):
+    serve(page)
+    expect(page.locator('#login-panel')).to_be_visible()
+    expect(page.locator('#signout')).to_be_hidden()
+    login(page, 'first@example.test')
+    expect(page.locator('#signout')).to_be_visible()

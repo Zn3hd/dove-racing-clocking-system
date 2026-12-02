@@ -28,7 +28,7 @@
       el('reader-list').replaceChildren(...devices.map(d=>{
         const row=element('div','verification-box');
         row.append(element('p','',`${d.device_identifier} | ${d.reader_adapter} / ${d.reader_protocol} | Gateway: ${d.gateway_status} | Credential: ${d.credential_status} | Invitation: ${d.enrollment_status || 'unknown'}`));
-        row.append(element('p','field-help',`Heartbeat: ${d.heartbeat_at?new Date(d.heartbeat_at).toLocaleString():'never'} | Reader report: ${d.reported_reader_state || 'unknown'} | Pending: ${d.reported_pending_count ?? 'unknown'} | Rejected: ${d.reported_rejected_count ?? 'unknown'} | Last arrival: ${d.last_seen_at?new Date(d.last_seen_at).toLocaleString():'never'}`));
+        row.append(element('p','field-help',`Heartbeat: ${PHTime.dateTimeSeconds(d.heartbeat_at,'never')} | Reader report: ${d.reported_reader_state || 'unknown'} | Pending: ${d.reported_pending_count ?? 'unknown'} | Rejected: ${d.reported_rejected_count ?? 'unknown'} | Last arrival: ${d.last_seen_at?new Date(d.last_seen_at).toLocaleString():'never'}`));
         button(row,'Provision / rotate token',async auth=>{
           if(d.credential_status==='provisioned' && !window.confirm('Rotate this credential? The existing gateway must be updated before it can send again.')) return;
           const result=await post(`/devices/${d.id}/provision`,{}); if(state.token!==auth) return;
@@ -46,7 +46,7 @@
         });
         return row;
       }));
-      el('reader-status').textContent=`Monitor refreshed ${new Date().toLocaleTimeString()}. Queue counts are gateway-reported snapshots.`;
+      el('reader-status').textContent=`Monitor refreshed ${PHTime.clock()}. Queue counts are gateway-reported snapshots.`;
     } catch(e) { if(version===generation && e.name!=='AbortError') el('reader-status').textContent=`Monitor unavailable: ${e.message}. Previously displayed data may be stale.`; }
     finally { if(version===generation && visible()) timer=setTimeout(refresh,15000); }
   }

@@ -362,7 +362,7 @@ function renderInsights(data) {
   const raceOption = $("#live-race").selectedOptions[0];
   $("#telemetry-race").textContent = raceOption?.value ? raceOption.textContent : "Select a race";
   $("#telemetry-status").textContent = data.race_status || "—";
-  $("#telemetry-release").textContent = data.release_at ? new Date(data.release_at).toLocaleString() : "Not released";
+  $("#telemetry-release").textContent = data.release_at ? PHTime.dateTimeSeconds(data.release_at) : "Not released";
   $("#telemetry-entries").textContent = String(data.registered_entries);
   const remaining = Math.max(0, data.registered_entries - data.arrived_entries);
   $("#telemetry-progress").textContent = data.arrived_entries + " / " + remaining;
@@ -516,7 +516,7 @@ function renderLive(data) {
     for (const flag of item.blocking_flags) flags.append(element("div", "validation-flag", flag.replaceAll("_", " ")));
     tr.append(element("td", "person-name", item.official_ring_number), flags,
       element("td", "", item.speed_mpm === null ? "Not calculable" : `${Number(item.speed_mpm).toFixed(2)} m/min`),
-      element("td", "", new Date(item.received_at).toLocaleString()));
+      element("td", "", PHTime.dateTimeSeconds(item.received_at)));
     flaggedBody.append(tr);
   }
   $("#validation-empty").hidden = data.flagged_events.length > 0;
@@ -525,7 +525,7 @@ function renderLive(data) {
   $("#live-arrived").textContent = String(data.arrived_entries);
   $("#live-status").textContent = data.race_status;
   $("#live-release").textContent = "Registered race entries";
-  $("#live-updated").textContent = `Updated ${new Date(data.updated_at).toLocaleTimeString()}`;
+  $("#live-updated").textContent = `Updated ${PHTime.clock(data.updated_at)}`;
   const body = $("#live-rows");
   const previous = new Map([...body.children].map(row => [row.dataset.entryKey, row]));
   const hadRows = previous.size > 0;

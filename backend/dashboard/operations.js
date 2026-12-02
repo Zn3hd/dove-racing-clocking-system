@@ -213,7 +213,7 @@
     if (state.token !== auth) { bitmap.close(); return; }
     const canvas = get('ops-label-canvas'); canvas.width=bitmap.width; canvas.height=bitmap.height;
     canvas.getContext('2d').drawImage(bitmap,0,0); bitmap.close();
-    get('ops-label-expiry').textContent = `Expires ${new Date(result.expires_at).toLocaleString()}. Earlier labels were revoked.`;
+    get('ops-label-expiry').textContent = `Expires ${PHTime.dateTime(result.expires_at)}. Earlier labels were revoked.`;
     get('ops-label').showModal(); await loadRace();
   });
   form('ops-simulate', async value => {
