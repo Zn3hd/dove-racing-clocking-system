@@ -108,3 +108,18 @@
 - 10e22e3 feat: race map, podium and loft profiles
 - 4b2a3a0 fix: keep server receipt time for queued clocking arrivals
 - be131f2 Accept hosted PostgreSQL URLs as Neon and Render provide them
+
+## 2026-12-02 (Asia/Manila)
+
+- 4c1fd18 One type scale, 44 px tap targets, contrast fixes
+- bff3ffb Member page: one race card and a reading column
+- 7c22bd4 Restore the parametrize decorator lost in the merge
+- e324b1c Member self-registration with chairman approval
+- f8518be Admin live header: time remaining first, no wrapping on phones
+- 0640c76 Plan multi-club, member self-registration and the site admin role
+- 699839a One sign-in screen for officials, members and QR clocking
+- 5bb6d6a Changelog: blank line between sections
+- 13724ee Design audit fixes: sign-out on sign-in screen, PHT times, race clock
+- 80aee3c Add PLAN.md: delivery plan from testing to the first season
+- a584a12 M0: one race access rule, conventions and operations guide
+- fb61bb6 Let club members follow published races without an entry
