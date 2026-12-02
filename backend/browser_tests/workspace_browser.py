@@ -253,3 +253,25 @@ def test_chairman_approves_a_join_request_from_the_members_page(page, preview):
     expect(panel).to_be_hidden()
     assert decided == [('approve', {'role': 'guest'})]
     expect(page.locator('#notice')).to_contain_text('New Flyer approved as guest')
+
+
+def test_admin_live_header_leads_with_time_remaining(page, preview, width):
+    page.set_viewport_size({'width': width, 'height': 900})
+    page.goto(preview)
+    expect(page.locator('#live-rows tr')).to_have_count(7)
+    clock = page.locator('.race-clock')
+    expect(clock.locator('#race-countdown')).to_contain_text('Clocking closes in')
+    expect(clock.locator('#race-elapsed')).to_have_text(re.compile(r'^\d+ d \d+ h$'))
+    countdown = clock.locator('#race-countdown').bounding_box()
+    elapsed = clock.locator('#race-elapsed').bounding_box()
+    assert countdown['y'] < elapsed['y'], 'Time remaining comes before elapsed time'
+    # Navigation keeps its full accessible names but never wraps.
+    for name in ('Members', 'Race operations', 'Live race'):
+        assert page.get_by_role('button', name=name, exact=True).bounding_box()['height'] <= 60
+    if width < 760:
+        notice = page.locator('#race-schedule-notice').bounding_box()
+        assert countdown['y'] < notice['y'], 'On phones, time remaining comes before the schedule change'
+        select = page.locator('#live-race').bounding_box()
+        card = page.locator('.command-hero').bounding_box()
+        assert select['width'] >= card['width'] - 80, 'Race selector gets its own full-width line'
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')

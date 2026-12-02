@@ -124,3 +124,33 @@ body[data-surface=admin] .workspace:has(#live-view:not([hidden])) .topbar{positi
  body[data-surface=admin]:has(#live-view:not([hidden])) .account .outline{background:#20385c;border-color:#456083;color:#fff}
  body[data-surface=admin]:has(#live-view:not([hidden])) .account>span{color:#dce6f7}
 }
+
+/* Step 2: time remaining is the headline; elapsed time is a quiet line under it. */
+#live-view .race-clock { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; min-width: 0; }
+#live-view .race-clock #race-countdown { margin: 0; text-align: right; }
+#live-view .race-clock .race-countdown-label { display: block; font-size: 30px; line-height: 1.1; font-weight: 800; }
+#live-view .race-elapsed-line { margin: 0; display: flex; align-items: baseline; gap: 6px; color: var(--muted, #5d6a82); }
+#live-view .race-clock:has(#race-countdown:not([hidden])) #race-elapsed { font-size: 15px; font-weight: 700; color: var(--ink, #16223a); letter-spacing: 0; font-stretch: 100%; word-spacing: 1px; }
+#live-view .race-clock:has(#race-countdown:not([hidden])) #race-elapsed-label { font-size: 13px; }
+.nav-short { display: none; }
+@media (max-width: 760px) {
+  body[data-surface=admin] .sidebar .nav-item .nav-long { display: none; }
+  body[data-surface=admin] .sidebar .nav-item .nav-short { display: inline; }
+  body[data-surface=admin] .sidebar .nav-item { display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; }
+  #live-view .race-clock { align-items: stretch; }
+  /* Phone reading order: race name, time remaining, then the schedule change and controls. */
+  #live-view .command-hero { display: flex; flex-direction: column; align-items: stretch; gap: 12px; }
+  #live-view .command-title { display: contents; }
+  #live-view .command-title-line { order: 1; }
+  #live-view #race-hero-subtitle { order: 2; margin: -6px 0 0; }
+  #live-view .race-clock { order: 3; }
+  #live-view #race-schedule-notice { order: 4; }
+  #live-view .command-selector { order: 5; }
+  #live-view .command-meta { order: 6; }
+  #live-view .race-clock #race-countdown { text-align: left; }
+  #live-view .race-clock .race-countdown-label { font-size: 24px; }
+  #live-view .command-selector { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; grid-auto-rows: auto; align-content: start; align-items: start; height: auto; gap: 8px; }
+  #live-view .command-selector label, #live-view .command-selector select { width: 100%; }
+  #live-view .command-selector button { justify-self: start; min-height: 44px; }
+}
+@media (max-width: 360px) { body[data-surface=admin] .sidebar .nav-item { font-size: 13px; padding-left: 4px; padding-right: 4px; } body[data-surface=admin] .sidebar .nav-item.with-icon::before { width: 16px; height: 16px; flex-basis: 16px; } }
