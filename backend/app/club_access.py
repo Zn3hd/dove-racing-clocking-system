@@ -74,6 +74,49 @@ def check_race_admin(db: Session, actor: dict, race_id: UUID) -> None:
         raise HTTPException(403, "Race administrator required")
 
 
+ADMIN_ROLES = ("chairman", "president")
+
+
+def race_viewer_role(db: Session, actor: dict, race_id: UUID, *, guests: bool = True,
+                     published_only: bool = False) -> str:
+    """The single rule for who may follow a race (feed, map, standings).
+
+    Returns "admin" for the race's administrators, "member" for members of the race's
+    club (or, for legacy races without a club, owners with a registered entry) and
+    "guest" for the club's guests when ``guests`` is true. ``published_only`` hides
+    draft races from everyone but administrators. Anyone else gets 404, so the race's
+    existence is not revealed.
+    """
+    if actor["role_code"] in ADMIN_ROLES:
+        try:
+            check_race_admin(db, actor, race_id)
+            return "admin"
+        except HTTPException:
+            pass
+    race = db.execute(text("""
+        SELECT r.status,
+               (SELECT m.club_role FROM club_memberships m
+                WHERE m.club_id=r.club_id AND m.user_id=:actor
+                  AND m.club_role IN ('member','guest')
+                ORDER BY m.club_role='member' DESC LIMIT 1) AS club_role,
+               (r.club_id IS NULL AND EXISTS (
+                   SELECT 1 FROM race_entries e JOIN lofts l ON l.id=e.loft_id
+                   WHERE e.race_id=r.id AND l.user_id=:actor AND e.status='registered')) AS entrant
+        FROM races r WHERE r.id=:race
+    """), {"race": race_id, "actor": actor["id"]}).mappings().first()
+    role = None
+    if race is not None:
+        if race["club_role"] == "member" or race["entrant"]:
+            role = "member"
+        elif race["club_role"] == "guest" and guests:
+            role = "guest"
+        if published_only and race["status"] == "draft":
+            role = None
+    if role is None:
+        raise HTTPException(404, "Race not found")
+    return role
+
+
 def require_race_admin(race_id: UUID, actor: dict = Depends(require_admin),
                        db: Session = Depends(get_db)) -> dict:
     try:

@@ -1,0 +1,83 @@
+# M0: operations setup before real races
+
+These steps need the owner's Render, Neon and GitHub accounts. Each one works from a phone browser.
+Menu names change from time to time; if one is not where described, look for the same word in the
+service's settings.
+
+Order: **1 → 2 → 3 → 4 → 5**. Steps 1 and 3 cost money; agree the cost with the club first.
+
+---
+
+## 1. Always-on web service (Render)
+Why: a free Render service sleeps after a while without visits. The first scan after it sleeps
+waits for it to wake up, and arrival time is the moment the server receives the scan
+([ADR 0007](adr/0007-always-on-hosting-for-races.md)).
+
+1. Render dashboard → **dove-racing-clocking-system** → **Settings** → **Instance Type**.
+2. Choose the smallest paid, always-on type (Starter or the current equivalent). Save.
+3. On the same page, note the **Region**. The database (step 3) should be in the same region,
+   ideally **Singapore**. A region cannot be changed later; if it is wrong, create a new service in
+   the right region from the same repository and move the custom settings over.
+4. Check: open `https://dove-racing-clocking-system.onrender.com/health` after a few idle hours.
+   It should answer at once.
+
+## 2. Staging copy (Render + Neon branch)
+Why: test new versions and mock races without touching the club's real data.
+
+1. **Neon** → your project → **Branches** → **Create branch** from `main`, name it `staging`.
+   Copy its connection string (Neon shows one per branch).
+2. **Render** → **New** → **Web Service** → same GitHub repository, branch **`develop`**,
+   name `dove-racing-staging`, free instance is fine.
+3. Copy the build and start commands from the live service
+   (`python scripts/run_migrations.py && uvicorn app.main:app --host 0.0.0.0 --port $PORT`).
+4. Environment: copy the live service's variables, but set `DATABASE_URL` to the **staging** branch
+   connection string and use a **different** `JWT_SECRET_KEY` (any long random text) and a different `ADMIN_BOOTSTRAP_SECRET`.
+5. From now on: merge to `develop` → staging deploys → check it → then deploy the live service
+   (set the live service to deploy from `main`, or deploy it manually).
+6. Run mock races against staging: GitHub → **Actions** → **Mock race** → **Run workflow**, and put
+   the staging address in **base_url**.
+
+## 3. Database that does not pause, with backups (Neon)
+Why: a paused database adds a delay to the first request, and a season's records must survive a
+mistake or an expired plan.
+
+1. Neon → **Billing**: choose a paid plan that lets you turn off scale-to-zero (auto-suspend).
+2. Neon → project → **Branches** → `main` → **Compute** → edit → turn **scale to zero / auto-suspend
+   off**. Confirm the region matches the Render service.
+3. Neon → **Settings** → **Storage / History retention**: set the restore window to at least
+   **7 days** (longer during the season if the plan allows).
+4. **Restore drill (do it once now):** Neon → **Branches** → **Create branch** → choose
+   **past point in time** (for example one hour ago) → name it `restore-test`. Point the staging
+   service's `DATABASE_URL` at it, open staging and check races and members are there. Then delete
+   the `restore-test` branch and point staging back.
+5. Before each race day and each deploy with a new migration, also take a named snapshot: create a
+   branch called `before-<date>` from `main`. Delete old ones after the season.
+
+## 4. Alerts when the site is down (UptimeRobot or similar, free)
+1. Create a free account at an uptime-monitoring service (UptimeRobot, Better Stack, …) and install
+   its phone app for push alerts.
+2. Add an **HTTP(s)** monitor for `https://dove-racing-clocking-system.onrender.com/health`, every
+   **1–5 minutes**, alert after 2 failures.
+3. Add the race director and the chairman as alert contacts for race days.
+4. Optional: also monitor the staging `/health`.
+
+## 5. Protect `develop` (GitHub)
+Why: nothing reaches staging or live without passing the automated checks.
+
+1. GitHub → repository → **Settings** → **Branches** (or **Rules → Rulesets**) → **Add rule** for
+   `develop` (and `main`).
+2. Turn on **Require a pull request before merging** and **Require status checks to pass**, and
+   select `test`, `qr-browser`, `gateway (ubuntu-latest)` and `esp32-build`.
+3. Turn on **Do not allow force pushes**.
+
+---
+
+## Done when
+- [ ] `/health` answers instantly after hours idle (step 1)
+- [ ] Staging service on `develop` with its own database branch (step 2)
+- [ ] Database never pauses; restore window ≥ 7 days; restore drill done (step 3)
+- [ ] Down alerts reach the owner's phone (step 4)
+- [ ] `develop` and `main` protected by required checks (step 5)
+
+Not covered here (later milestones): error tracking in the app, a scheduled job for race
+auto-close (today it closes when someone opens a race page), and a race-day load test on staging.
