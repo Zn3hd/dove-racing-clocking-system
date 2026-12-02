@@ -9,7 +9,7 @@ from threading import Thread
 import re
 import pytest
 from playwright.sync_api import expect
-from qr_browser import page
+from qr_browser import page, ASSETS
 from workspace_preview import PreviewHandler, RACE, RACES
 
 
@@ -295,4 +295,33 @@ def test_member_page_has_one_race_card_and_a_clear_reading_column(page, preview,
     fab = page.locator('.scan-fab').bounding_box()
     last = page.locator('#race-feed .feed-card').last.bounding_box()
     assert last['y'] + last['height'] <= fab['y'] or last['x'] + last['width'] <= fab['x']
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+
+
+TYPE_SCALE = {12, 13, 14, 16, 20, 28, 40}
+
+
+@pytest.mark.parametrize('width', [390, 1366])
+@pytest.mark.parametrize('target', ['', 'member.html', 'help.html', 'register.html',
+                                    'raw:index.html', 'raw:member.html', 'raw:scan.html'])
+def test_text_stays_on_the_type_scale(page, preview, target, width):
+    """Step 4: every visible text uses the scale (12/13/14/16/20/28/40 px), nothing smaller than 12 px."""
+    page.set_viewport_size({'width': width, 'height': 900})
+    page.route('**/clocking/qr/claims/pending', lambda r: r.fulfill(json=[]))
+    page.route('**/auth/register/clubs', lambda r: r.fulfill(json=[{'id': 'club-demo', 'name': 'Demo racing club'}]))
+    name = target.removeprefix('raw:')
+    if target.startswith('raw:'):  # the signed-out screen, without the preview's sign-in shortcut
+        page.route('**/dashboard/' + name, lambda r: r.fulfill(path=str(ASSETS / name)))
+    page.goto(preview + name)
+    page.wait_for_timeout(1200)
+    sizes = page.evaluate("""() => { const out = {}; for (const e of document.querySelectorAll('body *')) {
+        const r = e.getBoundingClientRect(), s = getComputedStyle(e);
+        if (!r.width || !r.height || s.display === 'none' || s.visibility === 'hidden') continue;
+        if (e.closest('.leaflet-control-attribution')) continue;
+        if (![...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) continue;
+        const size = Math.round(parseFloat(s.fontSize) * 100) / 100;
+        (out[size] = out[size] || []).push(e.tagName.toLowerCase() + '.' + String(e.className).trim().split(/\\s+/)[0]); }
+      return out; }""")
+    off_scale = {size: names[:3] for size, names in sizes.items() if float(size) not in TYPE_SCALE}
+    assert not off_scale, f'Text off the type scale: {off_scale}'
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')

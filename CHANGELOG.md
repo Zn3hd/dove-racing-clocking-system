@@ -7,6 +7,14 @@ gateway `0.1.0`. Official finalization remains disabled in every release.
 
 ## [Unreleased]
 
+### Readability and touch
+- **One type scale** across the app (12, 13, 14, 16, 20, 28 and 40 px). No text is smaller than
+  12 px; the admin page went from 17 font sizes to 7.
+- **Bigger touch targets** (44 px) for podium loft links, map zoom, "show more" toggles, feed
+  Hide, Help links, Sign out and the leaderboard tabs.
+- **Better contrast** for the 1-2-3 numbers on map pins and the grey notes in race insights.
+- Old, unused sign-in styles removed.
+
 ### Member page
 - **One race card**: the race switcher, Refresh and a small "Welcome · Updated" line now sit inside
   the race card with its status and countdown; the separate toolbar row and race picker are gone.

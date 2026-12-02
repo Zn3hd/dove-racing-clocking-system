@@ -1,0 +1,72 @@
+/*
+  Step 4 of docs/frontend-improvement-plan.md: one type scale, comfortable tap targets, contrast.
+  Loaded LAST on every page. Type scale: 12 · 13 · 14 · 16 · 20 · 28 · 40 px.
+  Nothing smaller than 12 px; 13 px for anything people read rather than scan.
+*/
+
+/* ---- Type scale tokens (theme.css reads these) ---- */
+:root {
+  --text-xs: 0.8125rem;  /* 13 */
+  --text-sm: 0.875rem;   /* 14 */
+  --text-md: 1rem;       /* 16 (was 15) */
+  --text-lg: 1rem;       /* 16 (was 18) */
+  --text-xl: 1.25rem;    /* 20 (was 22) */
+  --text-2xl: 1.75rem;   /* 28 (was 30) */
+  --text-3xl: 2.5rem;    /* 40 (was 44) */
+}
+
+/* ---- Type: nothing under 12 px ---- */
+.feed-role, .feed-avatar-small, #live-view th, .directory-footer, .directory-footer span,
+.command-section-heading span, .member-live-pill, #live-view .standings-panel th, .insight-filter { font-size: 12px; }
+.race-loft-name small, .feed-reply-meta small, #command-activity-state, #command-activity-list small,
+#live-view .member-evidence, .member-evidence, #telemetry-percent, .insight-name small, #insight-loft-note,
+.workspace-foot .help-links a, .help-links a { font-size: 13px; }
+body[data-surface=member] .leader-identity .member-evidence { font-size: 12px; }
+
+/* ---- Type: snap odd sizes onto the scale ---- */
+#live-view h2:not(.signin-title), #members-view h2, #operations-view h2,
+body[data-surface=member] .panel h2, body[data-surface=member] h2.section-icon { font-size: 20px; }
+#race-hero-title { font-size: 28px; }
+#live-view .race-clock .race-countdown-label { font-size: 28px; }
+#live-total, #live-arrived, #race-in-transit, #race-top-speed, #command-pending { font-size: 40px; }
+.podium-gold .podium-block { font-size: 40px; }
+.podium-silver .podium-block, .podium-bronze .podium-block { font-size: 28px; }
+body[data-surface=admin] .sidebar .nav-item, .skip-link, #sidebar-club { font-size: 14px; }
+#command-review-count { font-size: 20px; }
+.podium-gold .podium-avatar { font-size: 20px; } .podium-silver .podium-avatar, .podium-bronze .podium-avatar { font-size: 16px; }
+#member-arrived, #member-transit, #member-top-speed, #member-participants { font-size: 28px; }
+body[data-surface=member] h1 { font-size: 28px; }
+.help-header h1 { font-size: 40px; } .help-section h2 { font-size: 20px; } .help-section h3 { font-size: 16px; }
+@media (max-width: 760px) { .help-header h1 { font-size: 28px; } }
+@media (max-width: 760px) { #live-view .race-clock .race-countdown-label { font-size: 20px; } #race-hero-title { font-size: 20px; } }
+
+/* ---- Tap targets: at least 44 px ---- */
+button.podium-loft { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; padding: 0 6px; }
+.leaflet-control-zoom a, .leaflet-touch .leaflet-bar a { width: 44px !important; height: 44px !important; line-height: 44px !important; font-size: 20px !important; }
+details > summary { min-height: 44px; display: flex; align-items: center; gap: 6px; cursor: pointer; }
+details > summary::-webkit-details-marker { display: none; }
+details > summary::before { content: "▸"; font-size: 12px; transition: transform .15s; }
+details[open] > summary::before { transform: rotate(90deg); }
+.feed-link { min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+.help-links a, .signin-help a { min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; justify-content: center; padding: 0 8px; }
+.skip-link:focus { min-height: 44px; display: inline-flex; align-items: center; }
+#logout-button, #password-button { min-height: 44px; }
+.board-tab { min-width: 44px; min-height: 44px; }
+.help-nav a, .help-brand { min-height: 44px; display: inline-flex; align-items: center; }
+
+/* ---- Contrast ---- */
+/* Map pin numbers are white on the medal colour: darker medal shades keep them readable. */
+.loft-pin-gold span { background: #8a6400; }
+.loft-pin-silver span { background: #5f6b7d; }
+.loft-pin-bronze span { background: #8a5124; }
+.insight-name small { color: #5d6a82; }
+
+/* Last stragglers onto the scale. */
+#live-view .race-clock:has(#race-countdown:not([hidden])) #race-elapsed, .feed-body { font-size: 16px; }
+.signin-brand strong, .member-brand strong { font-size: 16px; }
+.signin-title { font-size: 28px; }
+.member-brand-icon, .signin-mark { font-size: 20px; }
+@media (max-width: 400px) { .member-tabs [role=tab] { font-size: 13px; } }
+.feed-name-line strong { font-size: 16px; }
+body[data-surface=member] #login-panel .signin-title, .signin .signin-title { font-size: 28px; }
+.scan-shell > h1 { font-size: 28px; }
