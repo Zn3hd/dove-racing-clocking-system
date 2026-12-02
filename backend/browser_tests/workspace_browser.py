@@ -255,6 +255,7 @@ def test_chairman_approves_a_join_request_from_the_members_page(page, preview):
     expect(page.locator('#notice')).to_contain_text('New Flyer approved as guest')
 
 
+@pytest.mark.parametrize('width', [320, 390, 1366])
 def test_admin_live_header_leads_with_time_remaining(page, preview, width):
     page.set_viewport_size({'width': width, 'height': 900})
     page.goto(preview)
