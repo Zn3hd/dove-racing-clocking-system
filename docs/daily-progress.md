@@ -123,3 +123,8 @@
 - 80aee3c Add PLAN.md: delivery plan from testing to the first season
 - a584a12 M0: one race access rule, conventions and operations guide
 - fb61bb6 Let club members follow published races without an entry
+
+## 2026-12-04 (Asia/Manila)
+
+- b61773b Record the pricing and licensing decision (ADR 0009)
+- 16e5fa5 Free hosting while testing; paid always-on hosting at go-live
