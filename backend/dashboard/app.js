@@ -43,11 +43,11 @@ function signOut(reason = "") {
   $("#login-form input").focus();
 }
 
-function errorText(data) {
+function errorText(data, status) {
   if (typeof data.detail === "string") return data.detail;
   if (Array.isArray(data.detail)) return data.detail.map((item) =>
     `${item.loc.filter((part) => part !== "body").join(" · ")}: ${item.msg}`).join("\n");
-  return "The request could not be completed. Please try again.";
+  return window.HumanError && status ? HumanError.forStatus(status) : "The request could not be completed. Please try again.";
 }
 
 async function api(path, options = {}) {
@@ -63,7 +63,7 @@ async function api(path, options = {}) {
     signOut("Your session has expired. Please sign in again.");
     throw new DOMException("Session expired", "AbortError");
   }
-  if (!response.ok) throw new Error(errorText(data));
+  if (!response.ok) throw new Error(errorText(data, response.status));
   return data;
 }
 
@@ -409,7 +409,7 @@ function renderInsights(data) {
 $("#insight-leader-mode").addEventListener("change", () => { if (insightSnapshot) renderInsights(insightSnapshot); });
 let raceMapView = null, raceCountdown = null, raceFeed = null, messagesPanel = null;
 const feedCall = (method, path, body) => method === "GET" ? api(path) : post(path, body, method);
-const feedRaw = async (path, options = {}) => { const r = await fetch(path, { ...options, cache: "no-store", credentials: "omit", headers: { ...(options.headers || {}), Authorization: `Bearer ${state.token}` } }); if (!r.ok) { let d = "Request failed (" + r.status + ")"; try { const b = await r.clone().json(); if (typeof b.detail === "string") d = b.detail; } catch {} throw new Error(d); } return r; };
+const feedRaw = async (path, options = {}) => { const r = await fetch(path, { ...options, cache: "no-store", credentials: "omit", headers: { ...(options.headers || {}), Authorization: `Bearer ${state.token}` } }); if (!r.ok) { let d = (window.HumanError ? HumanError.forStatus(r.status) : "Request failed (" + r.status + ")"); try { const b = await r.clone().json(); if (typeof b.detail === "string") d = b.detail; } catch {} throw new Error(d); } return r; };
 function feed() {
   if (!raceFeed && window.FeedMessages) raceFeed = new window.FeedMessages.RaceFeed($("#race-feed"), feedCall, feedRaw);
   return raceFeed;
@@ -455,11 +455,12 @@ function resetLive(text) {
   $("#race-top-speed").textContent = "—";
   $("#race-speed-unit").textContent = "Observed · provisional";
   $("#race-participants").textContent = "—";
-  $("#live-total").textContent = "-";
-  $("#live-arrived").textContent = "-";
-  $("#live-status").textContent = "-";
+  $("#live-total").textContent = "—";
+  $("#live-arrived").textContent = "—";
+  $("#live-status").textContent = "No race";
   $("#live-release").textContent = "Release not loaded";
-  $("#live-updated").textContent = "Not synchronized";
+  $("#live-updated").textContent = "Waiting for a race";
+  $("#live-updated").classList.add("is-idle");
 }
 
 async function loadRaces() {
@@ -484,7 +485,7 @@ async function loadRaces() {
     selector.value = live.raceId;
     if (live.raceId) await pollLive(version);
     else {
-      resetLive(races.length ? "Select a race to see its arrivals." : "No races are available for your account. Create a race through the API to begin this pilot.");
+      resetLive(races.length ? "Select a race to see its arrivals." : "No races yet. Create one in Race operations → New race.");
       $("#live-feed-state").textContent = "No race selected";
     }
   } catch (error) {
@@ -529,6 +530,7 @@ function renderLive(data) {
   $("#live-status").textContent = data.race_status;
   $("#live-release").textContent = "Registered race entries";
   $("#live-updated").textContent = `Updated ${PHTime.clock(data.updated_at)}`;
+  $("#live-updated").classList.remove("is-idle");
   const body = $("#live-rows");
   const previous = new Map([...body.children].map(row => [row.dataset.entryKey, row]));
   const hadRows = previous.size > 0;

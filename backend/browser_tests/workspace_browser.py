@@ -99,7 +99,7 @@ def test_live_error_recovery_and_empty_state(page, preview):
     page.route('**/races', lambda route: route.fulfill(json=[]))
     page.get_by_role('button', name='Reload races', exact=True).click()
     expect(page.locator('#live-rows tr')).to_have_count(0)
-    expect(page.locator('#live-state')).to_contain_text('No races are available')
+    expect(page.locator('#live-state')).to_contain_text('No races yet')
 
 
 def test_untrusted_evidence_is_text_and_writes_are_disabled(page, preview):
@@ -325,3 +325,41 @@ def test_text_stays_on_the_type_scale(page, preview, target, width):
     off_scale = {size: names[:3] for size, names in sizes.items() if float(size) not in TYPE_SCALE}
     assert not off_scale, f'Text off the type scale: {off_scale}'
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+
+
+def test_empty_states_explain_what_to_do(page, preview):
+    # Club with no races yet: officials are told where to create one, with no broken clock.
+    page.route('**/races', lambda route: route.fulfill(json=[]))
+    page.goto(preview)
+    expect(page.locator('#live-state')).to_contain_text('Create one in Race operations')
+    expect(page.locator('#live-state')).not_to_contain_text('API')
+    expect(page.locator('#race-elapsed')).to_have_text('—')
+    expect(page.locator('#live-updated')).to_have_text('Waiting for a race')
+    expect(page.locator('#live-updated')).to_have_class(re.compile(r'\bis-idle\b'))
+    expect(page.locator('.sidebar-bottom')).not_to_contain_text('API documentation')
+
+
+def test_member_without_races_sees_a_clear_empty_race_list(page, preview):
+    page.route('**/member/overview', lambda route: route.fulfill(json={'full_name': 'New member', 'pigeons': [], 'race_entries': [], 'races': []}))
+    page.route('**/clocking/qr/claims/pending', lambda route: route.fulfill(json=[]))
+    page.goto(preview + 'member.html')
+    select = page.locator('#standings-race')
+    expect(select).to_be_disabled()
+    expect(select.locator('option')).to_have_text(['No races yet'])
+    assert page.evaluate("document.querySelector('#standings-race').selectedIndex") == 0, 'The empty-list message is the visible choice'
+    expect(page).to_have_title('Race day · Pigeon Racing')
+
+
+def test_reader_monitor_shows_labelled_values_in_philippine_time(page, preview):
+    page.route(re.compile(r'.*/devices$'), lambda route: route.fulfill(json=[{
+        'id': 'd1', 'device_identifier': 'Amihan Loft reader', 'reader_adapter': 'serial', 'reader_protocol': 'rdm582-em4100',
+        'gateway_status': 'recent', 'credential_status': 'provisioned', 'enrollment_status': 'redeemed',
+        'heartbeat_at': '2026-12-03T03:59:30Z', 'reported_reader_state': 'waiting', 'reported_pending_count': 0,
+        'reported_rejected_count': 0, 'last_seen_at': '2026-11-17T00:27:10Z'}]))
+    page.goto(preview)
+    page.get_by_role('button', name='Race operations', exact=True).click()
+    card = page.locator('#reader-list .verification-box').first
+    expect(card.locator('.reader-state')).to_have_text('Gateway: recent')
+    expect(card.locator('.reader-facts')).to_contain_text('Last arrival')
+    expect(card.locator('.reader-facts')).to_contain_text('Nov 17, 08:27:10 PHT')
+    expect(card).not_to_contain_text('|')

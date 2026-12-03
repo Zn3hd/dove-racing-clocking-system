@@ -14,7 +14,7 @@
     if (!response.ok) {
       const detail = typeof data.detail === "string" ? data.detail
         : Array.isArray(data.detail) ? "Check the highlighted fields: " + data.detail.map((d) => (d.loc || []).slice(-1)[0]).join(", ")
-        : "Request failed (" + response.status + ").";
+        : (window.HumanError ? HumanError.forStatus(response.status) : "Request failed (" + response.status + ")");
       throw new Error(response.status === 429 ? "Too many attempts. Wait a minute and try again." : detail);
     }
     return data;

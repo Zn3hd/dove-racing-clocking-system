@@ -59,7 +59,7 @@ def test_browser_invitation_is_owner_bound_one_use_and_cleared(live_server):
             replacement = page.locator('#reader-secret-value').input_value()
             page.locator('#reader-secret-close').click()
             page.get_by_role('button', name='Revoke credential / invitation', exact=True).click()
-            expect(page.locator('#reader-list')).to_contain_text('Invitation: none')
+            expect(page.locator('#reader-list .reader-facts div', has_text='Owner invitation').first.locator('dd')).to_have_text('none')
             assert api.post('/member/reader-enrollments/redeem',
                 headers={'Authorization': 'Bearer ' + member_jwt}, json={'code': replacement}).status_code == 404
             assert errors == []

@@ -70,3 +70,20 @@ details[open] > summary::before { transform: rotate(90deg); }
 .feed-name-line strong { font-size: 16px; }
 body[data-surface=member] #login-panel .signin-title, .signin .signin-title { font-size: 28px; }
 .scan-shell > h1 { font-size: 28px; }
+
+/* Reader monitor: one card per reader with labelled values. */
+.reader-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.reader-head strong { font-size: 16px; }
+.reader-state { display: inline-flex; align-items: center; min-height: 24px; padding: 0 10px; border-radius: 999px; font-size: 12px; font-weight: 700; background: #eef2f8; color: #3d4b66; }
+.reader-state.state-recent { background: #e3f3ec; color: #11795a; }
+.reader-state.state-stale, .reader-state.state-revoked { background: #fdecec; color: #a3262f; }
+.reader-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px 16px; margin: 8px 0; }
+.reader-facts div { min-width: 0; }
+.reader-facts dt { font-size: 12px; color: #5d6a82; }
+.reader-facts dd { margin: 2px 0 0; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+/* Live race with no race selected: a neutral state, not a green "connected" look. */
+#live-updated.is-idle { color: #5d6a82 !important; }
+/* Member stats: three equal tiles on every width. */
+body[data-surface=member] .stats { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+body[data-surface=member] .stats .panel:last-child { grid-column: auto !important; }
+@media (max-width: 420px) { body[data-surface=member] .stats strong { font-size: 20px; } body[data-surface=member] .stats .panel { padding: 12px !important; } }

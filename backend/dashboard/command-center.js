@@ -11,7 +11,7 @@
     if (total >= 86400) return `${Math.floor(total / 86400)} d ${Math.floor(total / 3600) % 24} h`;
     return [Math.floor(total / 3600), Math.floor(total / 60) % 60, total % 60].map(n => String(n).padStart(2, '0')).join(':'); };
   function tickClock() {
-    if (!releasedAt) { put('race-elapsed', '--:--:--'); put('race-elapsed-label', 'Waiting for release'); return; }
+    if (!releasedAt) { put('race-elapsed', '—'); put('race-elapsed-label', 'Waiting for release'); return; }
     if (raceOpen) { put('race-elapsed', elapsed(Date.now() - releasedAt)); put('race-elapsed-label', 'Since release'); return; }
     // Closed races: the API has no close time, so show the last eligible arrival's flight time.
     put('race-elapsed', lastArrivalAt ? elapsed(lastArrivalAt - releasedAt) : '--:--:--');
@@ -41,7 +41,7 @@
       raceOpen = data.race_status === 'active';
       lastArrivalAt = data.last_eligible_arrival_at ? Date.parse(data.last_eligible_arrival_at) : 0;
       tickClock();
-      freshAt = Date.now(); get('live-updated').classList.remove('is-stale');
+      freshAt = Date.now(); get('live-updated').classList.remove('is-stale', 'is-idle');
       put('live-updated', 'Connected · ' + time(data.updated_at));
       const fraction = data.registered_entries ? 100 * data.arrived_entries / data.registered_entries : 0;
       get('command-progress').value = fraction;

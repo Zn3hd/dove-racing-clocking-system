@@ -86,11 +86,11 @@
       renderSchedule(); syncControls();
       get('ops-entries').replaceChildren(...entries.map(e => element('li', '', `${pigeon(e.pigeon_id)?.official_ring_number || e.pigeon_id} · ${e.expected_method} · ${(Number(e.distance_meters)/1000).toFixed(3)} km`)));
       options(get('ops-qr').elements.entry_id, entries.filter(e => e.expected_method === 'QR'), e => e.id, e => pigeon(e.pigeon_id)?.official_ring_number || e.id);
-      options(get('ops-event'), events, e => e.id, e => `${pigeon(entries.find(x => x.id === e.entry_id)?.pigeon_id)?.official_ring_number || e.entry_id} · ${e.method} · ${e.status} · ${new Date(e.received_at).toLocaleTimeString()}`);
+      options(get('ops-event'), events, e => e.id, e => `${pigeon(entries.find(x => x.id === e.entry_id)?.pigeon_id)?.official_ring_number || e.entry_id} · ${e.method} · ${e.status} · ${PHTime.clock(e.received_at)}`);
       if (events.length === 1) get('ops-event').selectedIndex = 1;
       eventDetails();
       for (const token of tokens) {
-        const row = element('p', 'field-help', `${token.official_ring_number} · ${token.revoked_at ? 'revoked' : new Date(token.expires_at) <= new Date() ? 'expired' : 'active'} · Expires ${new Date(token.expires_at).toLocaleString()} `);
+        const row = element('p', 'field-help', `${token.official_ring_number} · ${token.revoked_at ? 'revoked' : new Date(token.expires_at) <= new Date() ? 'expired' : 'active'} · Expires ${PHTime.dateTime(token.expires_at)} `);
         if (!token.revoked_at) {
           const button = element('button', 'outline small', 'Revoke'); button.type = 'button';
           button.addEventListener('click', () => perform(button, async () => { await post(`/clocking/qr/tokens/${token.id}/revoke`, {}); await loadRace(); }));

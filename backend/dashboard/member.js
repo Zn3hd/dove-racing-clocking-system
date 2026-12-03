@@ -2,7 +2,7 @@
 const $ = (id) => document.getElementById(id);
 let quickScanPanel = null, raceMapView = null, memberCountdown = null, directorPanel = null, registrationPanel = null, raceFeed = null, messagesPanel = null;
 const feedCall = (method, path, body) => request(path, { method, ...(body !== undefined ? { body: JSON.stringify(body) } : {}) });
-const feedRaw = async (path, options = {}) => { const r = await fetch(path, { ...options, cache: "no-store", credentials: "omit", headers: { ...(options.headers || {}), Authorization: "Bearer " + token } }); if (!r.ok) { let d = "Request failed (" + r.status + ")"; try { const b = await r.clone().json(); if (typeof b.detail === "string") d = b.detail; } catch {} throw new Error(d); } return r; };
+const feedRaw = async (path, options = {}) => { const r = await fetch(path, { ...options, cache: "no-store", credentials: "omit", headers: { ...(options.headers || {}), Authorization: "Bearer " + token } }); if (!r.ok) { let d = (window.HumanError ? HumanError.forStatus(r.status) : "Request failed (" + r.status + ")"); try { const b = await r.clone().json(); if (typeof b.detail === "string") d = b.detail; } catch {} throw new Error(d); } return r; };
 const feed = () => raceFeed || (window.FeedMessages ? (raceFeed = new window.FeedMessages.RaceFeed($("race-feed"), feedCall, feedRaw)) : null);
 const quickScan = () => quickScanPanel || (window.QuickScan && window.QRClocking ? (quickScanPanel = new window.QuickScan($("quick-scan"), feedCall, $("workspace"))) : null);
 const messages = () => messagesPanel || (window.FeedMessages ? (messagesPanel = new window.FeedMessages.Chat(feedCall)) : null);
@@ -36,7 +36,7 @@ async function request(path, options = {}) {
     throw new DOMException("Session changed", "AbortError");
   if (!response.ok) {
     if (response.status === 401 && token) clearSession("Session expired. Please sign in again.");
-    throw new Error(typeof data.detail === "string" ? data.detail : "Request failed (" + response.status + ")");
+    throw new Error(typeof data.detail === "string" ? data.detail : (window.HumanError ? HumanError.forStatus(response.status) : "Request failed (" + response.status + ")"));
   }
   return data;
 }
@@ -221,11 +221,13 @@ function draw(data) {
     [...new Map(data.race_entries.map(e => [e.race_id, {id:e.race_id,name:e.race_name,status:e.race_status}])).values()];
   const select = $("standings-race");
   if (!races.some(r => r.id === selectedRace)) selectedRace = races.find(r => r.status === "active")?.id || races[0]?.id || "";
-  select.replaceChildren(...races.map(r => {
+  select.replaceChildren(...(races.length ? races.map(r => {
     const option = element("option",r.name + " (" + r.status + ")");
     option.value = r.id; return option;
-  }));
+  }) : [element("option", "No races yet")]));
+  select.disabled = !races.length;
   select.value = selectedRace;
+  if (!races.length) select.selectedIndex = 0;
   $("pigeon-count").textContent = data.pigeons.length;
   $("active-count").textContent = data.race_entries.filter(e => e.race_status === "active").length;
   $("scan-count").textContent = data.race_entries.filter(e => e.first_unrejected_scan_at).length;
