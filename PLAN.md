@@ -149,7 +149,14 @@ Written as *Given / When / Then*. Each must pass on staging before M2.
   - Roles per club and a club switcher
   - Remove single-club assumptions (`clubs.py` refusal, `SELECT id FROM clubs LIMIT 1`)
   - Cross-club isolation tests
-  - Pricing or sponsorship decision for other clubs
+  - Subscriptions per club as decided in [ADR 0009](docs/adr/0009-pricing-and-money-flow.md)
+    (plans by club size, onboarding fee, founding-club deal); terms of service, privacy notice and
+    licence agreement reviewed by a lawyer before the first paid club
+- **Club fees and payment tracking** (ADR 0009; when clubs ask, after the season):
+  - each club sets its own fees (pigeon registration, race entry, rings and supplies)
+  - the chairman marks a registration or entry as **paid** before approving it; a payment record per
+    racer, with a simple report for the club
+  - later, if needed: online payment by GCash or Maya
 - Scheduled job (Render cron) for race auto-close instead of closing when a page is opened
 - Error tracking in the API and dashboards
 - Race-day status view for officials (scan rate, device queues, errors)
