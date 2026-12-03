@@ -4,11 +4,20 @@ These steps need the owner's Render, Neon and GitHub accounts. Each one works fr
 Menu names change from time to time; if one is not where described, look for the same word in the
 service's settings.
 
-Order: **1 → 2 → 3 → 4 → 5**. Steps 1 and 3 cost money; agree the cost with the club first.
+**While testing, everything stays on the free tiers** ([ADR 0007](adr/0007-always-on-hosting-for-races.md)).
+Do now: **2 → 3 (restore drill and snapshots only) → 4 → 5**, all free.
+At go-live, once the client approves: **1** and the paid part of **3** (always-on hosting).
+
+### Testing on free hosting
+- The free web service sleeps when idle and the free database pauses, so the first request after a
+  quiet spell is slow. Timing measured now is **indicative only**.
+- Before every test race, sign in and open the race page 2–3 minutes before the release; that wakes
+  both the web service and the database. `/health` alone wakes only the web service.
+- Free plans have monthly usage limits; keep staging sleeping when it is not being used.
 
 ---
 
-## 1. Always-on web service (Render)
+## 1. Always-on web service (Render) — at go-live
 Why: a free Render service sleeps after a while without visits. The first scan after it sleeps
 waits for it to wake up, and arrival time is the moment the server receives the scan
 ([ADR 0007](adr/0007-always-on-hosting-for-races.md)).
@@ -37,15 +46,20 @@ Why: test new versions and mock races without touching the club's real data.
 6. Run mock races against staging: GitHub → **Actions** → **Mock race** → **Run workflow**, and put
    the staging address in **base_url**.
 
-## 3. Database that does not pause, with backups (Neon)
+## 3. Backups now; a database that does not pause at go-live (Neon)
 Why: a paused database adds a delay to the first request, and a season's records must survive a
 mistake or an expired plan.
 
-1. Neon → **Billing**: choose a paid plan that lets you turn off scale-to-zero (auto-suspend).
-2. Neon → project → **Branches** → `main` → **Compute** → edit → turn **scale to zero / auto-suspend
-   off**. Confirm the region matches the Render service.
-3. Neon → **Settings** → **Storage / History retention**: set the restore window to at least
-   **7 days** (longer during the season if the plan allows).
+*Now (free):*
+1. Neon → **Settings** → **Storage / History retention**: note the restore window the free plan
+   allows; use the longest available.
+
+*At go-live (paid):*
+2. Neon → **Billing**: choose a paid plan that lets you turn off scale-to-zero (auto-suspend).
+3. Neon → project → **Branches** → `main` → **Compute** → edit → turn **scale to zero / auto-suspend
+   off**, and set the restore window to at least **7 days**. Confirm the region matches Render.
+
+*Now and always:*
 4. **Restore drill (do it once now):** Neon → **Branches** → **Create branch** → choose
    **past point in time** (for example one hour ago) → name it `restore-test`. Point the staging
    service's `DATABASE_URL` at it, open staging and check races and members are there. Then delete
