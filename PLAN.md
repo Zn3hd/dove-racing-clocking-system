@@ -5,9 +5,10 @@ The single source of truth for **what we are doing next and why**. Read it with 
 something changes; record decisions in `docs/adr/`. The older `docs/development-roadmap.md` is
 history.
 
-**Status (2 Dec 2026):** M0 in progress. Code part in PR #33 (CI green, awaiting merge); owner
-steps 1–5 in `docs/m0-operations-setup.md` not started. Live: v0.6.0 + unreleased changes on
-Render (free tier) with Neon (free tier).
+**Status (3 Dec 2026):** M0 in progress. Code part merged (PRs #32–#40, including self-registration
+and the frontend plan). Owner steps in `docs/m0-operations-setup.md` not started. **Hosting stays on
+the free tiers (Render + Neon) for all testing; paid always-on hosting is added only when the
+client approves going live** (ADR 0007, M3).
 
 ---
 
@@ -54,16 +55,23 @@ Code (developer):
 - [x] `CLAUDE.md`, `docs/adr/`, this plan — PR #33
 - [x] Members follow every published race of their club — PR #32 (merged)
 - [x] Member self-registration with chairman approval (ADR 0008 phase A, approved by the owner)
-- [ ] Merge PR #33
+- [x] Merge PR #33
 
-Owner steps (`docs/m0-operations-setup.md`):
-- [ ] 1. Always-on Render instance; note the region (ADR 0007, needs club approval of cost)
+Owner steps (`docs/m0-operations-setup.md`), all on **free** tiers:
 - [ ] 2. Staging service on `develop` with its own Neon branch
-- [ ] 3. Neon without auto-suspend, restore window ≥ 7 days, **restore drill done**
+- [ ] 3. Backups: **restore drill** within the free plan's restore window; `before-<date>` branch
+  before test races
 - [ ] 4. Uptime alerts on `/health` to the owner's phone
 - [ ] 5. Branch protection on `develop` and `main` (developer can do this via the API on request)
+- Moved to go-live (M3): step 1 always-on Render and step 3 non-pausing database (paid).
 
-**Done when** all boxes above are ticked and `/health` answers instantly after hours idle.
+**Done when** the boxes above are ticked.
+
+**Testing on free hosting.** The free web service sleeps when idle and the free database pauses,
+so the first request after a quiet spell is slow. Arrival time is the server receipt time, so
+**timing measured on free hosting is indicative only**. Before every test race, sign in and open the
+race page 2–3 minutes before the release (this wakes both). Acceptance test 1 is re-run on paid
+hosting before go-live.
 
 ### M1 Dry run (1–2 weeks)
 Prove race day works with real people and devices, on staging.
@@ -82,6 +90,9 @@ Real conditions, fixes only.
 - [ ] No open critical bugs at the end of M2
 
 ### M3 Season launch (1 week)
+- [ ] **Client approves go-live** → switch the live service to paid always-on hosting and a
+  non-pausing database (ADR 0007; guide steps 1 and 3), same region
+- [ ] Re-run acceptance test 1 (simultaneous arrivals) on the paid hosting
 - [ ] Feature freeze one week before the first season race
 - [ ] Release **v1.0** (CHANGELOG, GitHub release, version shows in Help)
 - [ ] Release checklist (section 7) complete
@@ -110,7 +121,7 @@ Written as *Given / When / Then*. Each must pass on staging before M2.
 ## 6. Risks
 | Risk | Effect | Mitigation | Owner |
 |---|---|---|---|
-| Free hosting sleeps or pauses | Late arrival times, lost scans | M0 steps 1 and 3 | Owner |
+| Free hosting sleeps or pauses | Late arrival times, lost scans during tests | Testing: warm up before each test race, treat timing as indicative; go-live: paid always-on hosting (ADR 0007, M3) | Owner |
 | Data loss (bad migration, expired plan) | Season records gone | Restore window, drill, pre-race snapshots | Owner |
 | Poor connectivity at lofts | Delayed scans | Device queues; acceptance test 2 | Developer |
 | Reader hardware supply or faults | Lofts cannot clock by RFID | QR fallback; spare readers | Club |
@@ -123,6 +134,7 @@ Written as *Given / When / Then*. Each must pass on staging before M2.
 - [ ] Migrations tried on staging first
 - [ ] Neon `before-<date>` branch taken; rollback = redeploy previous commit + restore branch
 - [ ] Uptime alert active; `/health` OK; version visible in Help
+- [ ] **v1.0 only:** the live service runs on paid always-on hosting (ADR 0007)
 - [ ] CHANGELOG moved from Unreleased to the new version; GitHub release published
 - [ ] Release in a quiet window (not on a race day); owner available afterwards
 
