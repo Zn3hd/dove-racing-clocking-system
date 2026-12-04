@@ -128,3 +128,8 @@
 
 - b61773b Record the pricing and licensing decision (ADR 0009)
 - 16e5fa5 Free hosting while testing; paid always-on hosting at go-live
+
+## 2026-12-05 (Asia/Manila)
+
+- 3b949b9 Plan scaling and hosting growth (ADR 0010)
+- 6ee78de Polish batch 2: grouped Race operations, in-page confirmations
