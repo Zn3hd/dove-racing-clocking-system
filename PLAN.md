@@ -93,6 +93,10 @@ Real conditions, fixes only.
 - [ ] **Client approves go-live** → switch the live service to paid always-on hosting and a
   non-pausing database (ADR 0007; guide steps 1 and 3), same region
 - [ ] Re-run acceptance test 1 (simultaneous arrivals) on the paid hosting
+- [ ] **Cloudflare (free) in front of the club's domain:** firewall, DDoS protection, TLS; set
+  `TRUSTED_PROXY_HOPS` correctly so rate limits see real client addresses (ADR 0010)
+- [ ] Several app workers per instance, database pool sized to the plan's connection limit (ADR 0010)
+- [ ] Long-lived caching for static files with versioned names; pages and API stay `no-store`
 - [ ] Feature freeze one week before the first season race
 - [ ] Release **v1.0** (CHANGELOG, GitHub release, version shows in Help)
 - [ ] Release checklist (section 7) complete
@@ -152,6 +156,12 @@ Written as *Given / When / Then*. Each must pass on staging before M2.
   staging before live, `project-review` skill before each PR (details in `CLAUDE.md`).
 
 ## 9. Backlog (not scheduled; needs approval)
+- **Scaling as clubs grow** ([ADR 0010](docs/adr/0010-scaling-and-hosting-growth.md)):
+  - *10–30 clubs or ~500 race-day viewers:* bigger instance or 2 instances behind Render's load
+    balancer, larger Neon compute, error monitoring, race-day load test on staging, and **live updates
+    pushed to browsers (server-sent events) instead of polling** (about 10× fewer requests)
+  - *50+ clubs or ~1,000+ viewers:* autoscaling instances, dedicated database plan with a read replica
+    for rankings and maps, photos moved to file storage, two-step sign-in for officials and site admin
 - **Several clubs, after the first season** (Phase B of ADR 0008, ≈2–3 weeks):
   - **Site admin** role for the platform owner: separate account, created with the setup secret,
     two-step sign-in, approves new clubs, suspends clubs, replaces a club's chairman. Cannot run
@@ -170,8 +180,6 @@ Written as *Given / When / Then*. Each must pass on staging before M2.
     racer, with a simple report for the club
   - later, if needed: online payment by GCash or Maya
 - Scheduled job (Render cron) for race auto-close instead of closing when a page is opened
-- Error tracking in the API and dashboards
 - Race-day status view for officials (scan rate, device queues, errors)
-- Move photos from PostgreSQL to file storage when the database passes ~1 GB
 - Weekly dependency updates (Dependabot) and monthly `vuln-scan`
 - Official finalization, once the club writes the rules (would supersede ADR 0005)
