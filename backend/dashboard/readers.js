@@ -27,8 +27,18 @@
       devices=result; options(el('reader-config-device'),devices,d=>d.device_identifier);
       el('reader-list').replaceChildren(...devices.map(d=>{
         const row=element('div','verification-box');
-        row.append(element('p','',`${d.device_identifier} | ${d.reader_adapter} / ${d.reader_protocol} | Gateway: ${d.gateway_status} | Credential: ${d.credential_status} | Invitation: ${d.enrollment_status || 'unknown'}`));
-        row.append(element('p','field-help',`Heartbeat: ${PHTime.dateTimeSeconds(d.heartbeat_at,'never')} | Reader report: ${d.reported_reader_state || 'unknown'} | Pending: ${d.reported_pending_count ?? 'unknown'} | Rejected: ${d.reported_rejected_count ?? 'unknown'} | Last arrival: ${d.last_seen_at?new Date(d.last_seen_at).toLocaleString():'never'}`));
+        // Name and connection first, then each figure as a labelled value instead of one long line.
+        const head=element('div','reader-head');
+        head.append(element('strong','',d.device_identifier), element('span',`reader-state state-${d.gateway_status}`,`Gateway: ${d.gateway_status}`));
+        row.append(head, element('p','field-help',`${d.reader_adapter} / ${d.reader_protocol}`));
+        const facts=element('dl','reader-facts');
+        for(const [label,value] of [['Credential',d.credential_status],['Owner invitation',d.enrollment_status || 'unknown'],
+          ['Last heartbeat',PHTime.dateTimeSeconds(d.heartbeat_at,'never')],['Reader report',d.reported_reader_state || 'unknown'],
+          ['Waiting to send',d.reported_pending_count ?? 'unknown'],['Rejected',d.reported_rejected_count ?? 'unknown'],
+          ['Last arrival',PHTime.dateTimeSeconds(d.last_seen_at,'never')]]){
+          const item=element('div'); item.append(element('dt','',label), element('dd','',String(value))); facts.append(item);
+        }
+        row.append(facts);
         button(row,'Provision / rotate token',async auth=>{
           if(d.credential_status==='provisioned' && !window.confirm('Rotate this credential? The existing gateway must be updated before it can send again.')) return;
           const result=await post(`/devices/${d.id}/provision`,{}); if(state.token!==auth) return;
@@ -37,7 +47,7 @@
         button(row,'Create owner invitation',async auth=>{
           if(!window.confirm('Create a private one-use invitation for this reader’s member owner? It expires in 10 minutes. Redeeming it rotates the existing gateway credential.')) return;
           const result=await post(`/devices/${d.id}/enrollment`,{}); if(state.token!==auth) return;
-          el('reader-secret-kind').textContent='Private owner invitation'; el('reader-secret-help').textContent=`One use for the assigned member; expires ${new Date(result.expires_at).toLocaleString()}. Redeeming rotates the reader credential. Copy only the code below. Closing clears this display.`; el('reader-secret-value').value=result.enrollment_code;
+          el('reader-secret-kind').textContent='Private owner invitation'; el('reader-secret-help').textContent=`One use for the assigned member; expires ${PHTime.dateTime(result.expires_at)}. Redeeming rotates the reader credential. Copy only the code below. Closing clears this display.`; el('reader-secret-value').value=result.enrollment_code;
           el('reader-secret').showModal();
         });
         button(row,'Revoke credential / invitation',async auth=>{

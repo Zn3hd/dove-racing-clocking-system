@@ -201,7 +201,7 @@ def test_real_browser_guest_qr_to_reviewed_standings(live_server, capture):
                     json={'reader_state':'not_probed','pending_count':2,'rejected_count':0}).status_code==200
                 admin.locator('#ops-refresh').click()
                 expect(admin.locator('#reader-list')).to_contain_text('Gateway: recent')
-                expect(admin.locator('#reader-list')).to_contain_text('Pending: 2')
+                expect(admin.locator('#reader-list .reader-facts div', has_text='Waiting to send').first.locator('dd')).to_have_text('2')
                 admin.once('dialog',lambda dialog:dialog.accept())
                 with admin.expect_response(lambda r:r.url.endswith('/revoke')) as revoked:
                     admin.get_by_role('button',name='Revoke credential / invitation',exact=True).click()

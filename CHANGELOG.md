@@ -7,6 +7,18 @@ gateway `0.1.0`. Official finalization remains disabled in every release.
 
 ## [Unreleased]
 
+### Polish
+- **Plain-language errors:** failed requests say what happened ("That item could not be found",
+  "Too many attempts. Please wait a minute") instead of codes like "Request failed (404)".
+- **Empty states:** with no races yet, officials are told to create one in Race operations (it no
+  longer mentions the API), the race clock shows a dash and the status reads "Waiting for a race".
+  Members without races see "No races yet" instead of a blank race list.
+- **Reader monitor:** each reader is a card with its connection badge and labelled values (credential,
+  owner invitation, last heartbeat, waiting to send, rejected, last arrival).
+- The last three times that used the device's own format now show Philippine time.
+- Member stats sit in three equal tiles on phones; browser tab titles match their pages; the admin
+  sidebar links to Help instead of the developer API page.
+
 ### Readability and touch
 - **One type scale** across the app (12, 13, 14, 16, 20, 28 and 40 px). No text is smaller than
   12 px; the admin page went from 17 font sizes to 7.

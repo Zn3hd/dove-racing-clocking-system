@@ -127,7 +127,7 @@ def test_reader_queue_restart_retry_and_browser_arrival(live_server, mode):
                 login_ui(admin, '#login-form', 'chairman@qr-audit.example.test', 'Audit-chairman-password-2026')
                 admin.locator('#operations-nav').click()
                 expect(admin.locator('#reader-list')).to_contain_text('Gateway: recent')
-                expect(admin.locator('#reader-list')).to_contain_text('Pending: 0')
+                expect(admin.locator('#reader-list .reader-facts div', has_text='Waiting to send').first.locator('dd')).to_have_text('0')
                 admin.locator('#ops-event').select_option(event['id'])
                 admin.locator('#ops-review [name=reason]').fill('Synthetic end-to-end evidence reviewed; not official')
                 with admin.expect_response(lambda r: r.url.endswith('/review') and r.request.method == 'POST') as reply:

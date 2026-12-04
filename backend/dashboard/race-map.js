@@ -153,7 +153,7 @@
       const response = await fetch(path, { ...options, cache: "no-store", credentials: "omit",
         headers: { ...(options.headers || {}), ...(token ? { Authorization: "Bearer " + token } : {}) } });
       if (!response.ok) {
-        let detail = "Request failed (" + response.status + ")";
+        let detail = (window.HumanError ? HumanError.forStatus(response.status) : "Request failed (" + response.status + ")");
         try { const body = await response.json(); if (typeof body.detail === "string") detail = body.detail; } catch { /* keep status text */ }
         const error = new Error(detail);
         error.status = response.status;
