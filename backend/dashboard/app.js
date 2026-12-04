@@ -5,10 +5,15 @@ const $ = (selector) => document.querySelector(selector);
 const state = { token: null, club: null, people: [], lofts: [], editing: null, timer: null, expiryTimer: null,
   controller: new AbortController(), loading: false, loadError: false };
 
+let noticeTimer = null;
 function message(text, failure = false) {
   $("#notice").textContent = text;
   $("#notice").classList.toggle("failure", failure);
+  $("#notice").classList.toggle("success", Boolean(text) && !failure);
   $("#notice").hidden = !text;
+  // Confirmations fade after a few seconds; problems stay until the next action.
+  clearTimeout(noticeTimer);
+  if (text && !failure) noticeTimer = setTimeout(() => { if ($("#notice").textContent === text) $("#notice").hidden = true; }, 6000);
 }
 
 function signOut(reason = "") {

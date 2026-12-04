@@ -363,3 +363,53 @@ def test_reader_monitor_shows_labelled_values_in_philippine_time(page, preview):
     expect(card.locator('.reader-facts')).to_contain_text('Last arrival')
     expect(card.locator('.reader-facts')).to_contain_text('Nov 17, 08:27:10 PHT')
     expect(card).not_to_contain_text('|')
+
+
+def test_rejecting_a_registration_asks_for_a_reason_in_page(page, preview):
+    page.route('**/registration-requests', lambda r: r.fulfill(json={'pigeon_registrations': [
+        {'id': 'pr1', 'ring_number': 'PH-26-0004', 'pigeon_name': 'Habagat', 'owner_name': 'Maria Santos', 'loft_name': 'Northern Loft',
+         'loft_verified': True, 'rfid_uid': None, 'requested_at': '2026-12-03T01:10:00Z'}], 'entry_requests': []}))
+    page.route(re.compile(r'.*/rings$'), lambda r: r.fulfill(json=[]))
+    rejected = []
+    page.route('**/registration-requests/pigeons/pr1/reject', lambda r: (rejected.append(r.request.post_data_json), r.fulfill(json={'status': 'rejected'})))
+    browser_dialogs = []
+    page.on('dialog', lambda d: (browser_dialogs.append(d.message), d.dismiss()))
+    page.goto(preview)
+    page.get_by_role('button', name='Race operations', exact=True).click()
+    page.evaluate('window.RingsAdmin.load()')
+    page.locator('#reg-queue').get_by_role('button', name='Reject', exact=True).click()
+    dialog = page.get_by_role('dialog', name='Reject this request?')
+    expect(dialog).to_be_visible()
+    dialog.get_by_role('button', name='Reject', exact=True).click()
+    expect(dialog.get_by_role('alert')).to_have_text('Please enter a reason.')
+    dialog.get_by_label('Reason (shown to the owner)').fill('Ring belongs to another loft')
+    dialog.get_by_role('button', name='Reject', exact=True).click()
+    expect(dialog).to_be_hidden()
+    expect(page.locator('#notice')).to_contain_text('Request rejected.')
+    expect(page.locator('#notice')).to_have_class(re.compile(r'\bsuccess\b'))
+    assert rejected == [{'reason': 'Ring belongs to another loft'}]
+    assert browser_dialogs == [], 'No browser pop-ups'
+    # Cancel leaves everything as it was.
+    page.locator('#reg-queue').get_by_role('button', name='Reject', exact=True).click()
+    page.get_by_role('dialog').get_by_role('button', name='Cancel', exact=True).click()
+    assert len(rejected) == 1
+
+
+def test_race_operations_groups_race_day_first_with_a_pinned_section_bar(page, preview):
+    page.goto(preview)
+    page.get_by_role('button', name='Race operations', exact=True).click()
+    groups = page.locator('#operations-view .ops-group')
+    expect(groups).to_have_count(2)
+    expect(groups.nth(0)).to_have_attribute('aria-label', 'Race day')
+    for card_id in ('ops-registration', 'ops-evidence', 'ops-qr-panel'):
+        expect(groups.nth(0).locator('#' + card_id)).to_have_count(1)
+    for card_id in ('rings-panel', 'ops-pigeon-panel', 'ops-race-panel', 'reader-setup', 'ops-simulator-panel'):
+        expect(groups.nth(1).locator('#' + card_id)).to_have_count(1)
+    nav = page.locator('.ops-sections-nav')
+    expect(nav.locator('a')).to_have_count(8)
+    page.evaluate("window.scrollTo(0, document.querySelector('#reader-setup').getBoundingClientRect().top + scrollY - 60)")
+    page.wait_for_timeout(400)
+    assert nav.bounding_box()['y'] <= 1, 'Section bar stays pinned at the top'
+    expect(nav.locator('a[aria-current]')).to_have_text('Readers')
+    page.evaluate("window.scrollTo(0, document.querySelector('#rings-panel').getBoundingClientRect().top + scrollY - 60)")
+    expect(nav.locator('a[aria-current]')).to_have_text('Rings & registrations')

@@ -40,18 +40,18 @@
         }
         row.append(facts);
         button(row,'Provision / rotate token',async auth=>{
-          if(d.credential_status==='provisioned' && !window.confirm('Rotate this credential? The existing gateway must be updated before it can send again.')) return;
+          if(d.credential_status==='provisioned' && !await window.ConfirmDialog.ask({title:'Rotate this credential?',message:'The gateway at the loft must be given the new credential before it can send again.',confirmLabel:'Rotate credential',danger:true})) return;
           const result=await post(`/devices/${d.id}/provision`,{}); if(state.token!==auth) return;
           el('reader-secret-kind').textContent='One-time device credential'; el('reader-secret-help').textContent='Rotation invalidates the previous credential. Share privately with the gateway operator. Closing clears this display.'; el('reader-secret-value').value=result.device_token; el('reader-secret').showModal(); await refresh();
         });
         button(row,'Create owner invitation',async auth=>{
-          if(!window.confirm('Create a private one-use invitation for this reader’s member owner? It expires in 10 minutes. Redeeming it rotates the existing gateway credential.')) return;
+          if(!await window.ConfirmDialog.ask({title:'Create an owner invitation?',message:'A private one-use code for this reader’s member owner. It expires in 10 minutes, and using it replaces the current gateway credential.',confirmLabel:'Create invitation'})) return;
           const result=await post(`/devices/${d.id}/enrollment`,{}); if(state.token!==auth) return;
           el('reader-secret-kind').textContent='Private owner invitation'; el('reader-secret-help').textContent=`One use for the assigned member; expires ${PHTime.dateTime(result.expires_at)}. Redeeming rotates the reader credential. Copy only the code below. Closing clears this display.`; el('reader-secret-value').value=result.enrollment_code;
           el('reader-secret').showModal();
         });
         button(row,'Revoke credential / invitation',async auth=>{
-          if(!window.confirm('Revoke this gateway credential and cancel its invitation? New requests will be blocked if a credential exists. Queued evidence remains on its gateway.')) return;
+          if(!await window.ConfirmDialog.ask({title:'Revoke this reader?',message:'Its credential and any invitation stop working, so new readings are blocked. Readings already queued stay on the loft computer.',confirmLabel:'Revoke',danger:true})) return;
           await post(`/devices/${d.id}/revoke`,{}); if(state.token===auth) { clearSecret(); await refresh(); }
         });
         return row;

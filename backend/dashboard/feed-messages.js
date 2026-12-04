@@ -304,8 +304,10 @@
     }
 
     async hide(post) {
-      const reason = window.prompt("Reason for hiding this (shown to officials):");
-      if (!reason) return;
+      const answer = await window.ConfirmDialog.ask({ title: "Hide this post?", message: "Members will no longer see it. Officials still can, with your reason.",
+        confirmLabel: "Hide post", danger: true, reasonPrompt: "Reason (shown to officials)" });
+      if (!answer) return;
+      const reason = answer.reason;
       try { await this.call("POST", `/races/${encodeURIComponent(this.raceId)}/feed/${encodeURIComponent(post.id)}/hide`, { reason }); this.signature = ""; this.expanded.delete(post.parent_id); await this.load(); }
       catch (error) { this.status.textContent = error.message; }
     }

@@ -202,9 +202,10 @@ def test_real_browser_guest_qr_to_reviewed_standings(live_server, capture):
                 admin.locator('#ops-refresh').click()
                 expect(admin.locator('#reader-list')).to_contain_text('Gateway: recent')
                 expect(admin.locator('#reader-list .reader-facts div', has_text='Waiting to send').first.locator('dd')).to_have_text('2')
-                admin.once('dialog',lambda dialog:dialog.accept())
+                admin.get_by_role('button',name='Revoke credential / invitation',exact=True).click()
+                expect(admin.get_by_role('dialog',name='Revoke this reader?')).to_be_visible()
                 with admin.expect_response(lambda r:r.url.endswith('/revoke')) as revoked:
-                    admin.get_by_role('button',name='Revoke credential / invitation',exact=True).click()
+                    admin.get_by_role('dialog').get_by_role('button',name='Revoke',exact=True).click()
                 assert revoked.value.status==200
                 expect(admin.locator('#reader-list')).to_contain_text('Gateway: revoked')
                 assert api.post(f'/devices/{device_id}/heartbeat',headers={'X-Device-Token':token},
@@ -225,8 +226,8 @@ def test_real_browser_guest_qr_to_reviewed_standings(live_server, capture):
             assert admin.locator('#ops-label-canvas').evaluate('(canvas)=>canvas.width') > 0
             admin.locator('#ops-label-close').click()
             assert admin.locator('#ops-label-canvas').evaluate('(canvas)=>canvas.width') == 0
-            admin.once('dialog', lambda dialog: dialog.accept())  # Start confirmation.
             admin.locator('#ops-release').click()
+            admin.get_by_role('dialog').get_by_role('button', name='Start race', exact=True).click()  # Start confirmation.
             expect(admin.locator('#ops-race-status')).to_contain_text('active')
             # Fixture clock only: avoid a 30-minute wall-clock wait. Event receipt is real.
             with psycopg.connect(server['pg']) as connection:
