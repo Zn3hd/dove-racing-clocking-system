@@ -14,3 +14,4 @@ decision; do not rewrite old ones (mark them **Superseded by NNNN** instead).
 | [0007](0007-always-on-hosting-for-races.md) | Free hosting while testing; always-on paid hosting at go-live | Accepted |
 | [0008](0008-multi-club-and-site-admin.md) | Several clubs, member self-registration and a site admin | Phase A accepted · Phase B proposed |
 | [0009](0009-pricing-and-money-flow.md) | Pricing, licensing and who pays whom | Accepted |
+| [0010](0010-scaling-and-hosting-growth.md) | Scaling, hosting growth and edge security | Accepted |
