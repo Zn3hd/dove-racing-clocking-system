@@ -36,11 +36,11 @@ def test_browser_invitation_is_owner_bound_one_use_and_cleared(live_server):
             page = browser.new_page()
             errors = []
             page.on('pageerror', lambda error: errors.append(str(error)))
-            page.on('dialog', lambda dialog: dialog.accept())
             page.goto(live_server['origin'] + '/dashboard/')
             login_ui(page, '#login-form', 'chairman@qr-audit.example.test', 'Audit-chairman-password-2026')
             page.locator('#operations-nav').click()
             page.get_by_role('button', name='Create owner invitation', exact=True).click()
+            page.get_by_role('dialog').get_by_role('button', name='Create invitation', exact=True).click()
             expect(page.locator('#reader-secret-kind')).to_have_text('Private owner invitation')
             expect(page.locator('#reader-secret-help')).to_contain_text('Redeeming rotates')
             code = page.locator('#reader-secret-value').input_value()
@@ -55,10 +55,12 @@ def test_browser_invitation_is_owner_bound_one_use_and_cleared(live_server):
             expect(page.locator('#reader-secret')).not_to_be_visible()
             expect(page.locator('#reader-secret-value')).to_have_value('')
             page.get_by_role('button', name='Create owner invitation', exact=True).click()
+            page.get_by_role('dialog').get_by_role('button', name='Create invitation', exact=True).click()
             expect(page.locator('#reader-secret')).to_be_visible()
             replacement = page.locator('#reader-secret-value').input_value()
             page.locator('#reader-secret-close').click()
             page.get_by_role('button', name='Revoke credential / invitation', exact=True).click()
+            page.get_by_role('dialog').get_by_role('button', name='Revoke', exact=True).click()
             expect(page.locator('#reader-list .reader-facts div', has_text='Owner invitation').first.locator('dd')).to_have_text('none')
             assert api.post('/member/reader-enrollments/redeem',
                 headers={'Authorization': 'Bearer ' + member_jwt}, json={'code': replacement}).status_code == 404

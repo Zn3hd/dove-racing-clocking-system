@@ -7,6 +7,17 @@ gateway `0.1.0`. Official finalization remains disabled in every release.
 
 ## [Unreleased]
 
+### Polish (batch 2)
+- **Race operations in two groups:** *Race day* (race, review arrivals, QR labels) comes first, then
+  *Setup* (rings and registrations, pigeons, new race, readers, test tools). A section bar stays pinned
+  at the top while you scroll and highlights the section you are reading. Nothing is hidden.
+- **In-page confirmations** replace the browser's pop-up boxes: starting a race, rejecting a
+  registration (with the reason typed in the same box), hiding a post, new ring labels, closing the
+  label sheet, and reader credentials and invitations. They work the same on every phone; Escape or
+  Cancel leaves everything as it was.
+- **Success messages** (approved, rejected, saved) show in green and fade after a few seconds; problems
+  stay on screen until the next action.
+
 ### Polish
 - **Plain-language errors:** failed requests say what happened ("That item could not be found",
   "Too many attempts. Please wait a minute") instead of codes like "Request failed (404)".

@@ -218,7 +218,7 @@
           ? "Press at the moment the pigeons are released. The server records the time."
           : "Available from " + when(race.start_window_opens_at) + " to " + when(race.start_window_closes_at) + ". If the release is delayed, reschedule first."));
         start.addEventListener("click", async () => {
-          if (!window.confirm("Start " + race.race_name + " now? The server records this moment as the release time. This cannot be undone.")) return;
+          if (!await window.ConfirmDialog.ask({ title: "Start " + race.race_name + " now?", message: "The server records this moment as the release time. This cannot be undone.", confirmLabel: "Start race", danger: true })) return;
           start.disabled = true;
           message.textContent = "Starting…";
           try {

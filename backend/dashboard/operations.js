@@ -19,7 +19,7 @@
       <p id="ops-simulate-result" role="status" class="field-help"></p>
     </div></details>
     <div class="operations-grid">
-      <section class="operation-card"><h2>Private QR labels</h2><form id="ops-qr"><label>Guest entry<select name="entry_id" required></select></label><label>Validity in minutes<input name="expires_in_minutes" type="number" min="1" max="1440" value="120" required></label><p class="field-help">Issuing a new label revokes earlier labels for that entry. Share privately. Codes are generated here without a third-party QR service.</p><button class="primary" type="submit">Issue / rotate QR label</button></form><div id="ops-tokens"></div></section>
+      <section class="operation-card" id="ops-qr-panel"><h2>Private QR labels</h2><form id="ops-qr"><label>Guest entry<select name="entry_id" required></select></label><label>Validity in minutes<input name="expires_in_minutes" type="number" min="1" max="1440" value="120" required></label><p class="field-help">Issuing a new label revokes earlier labels for that entry. Share privately. Codes are generated here without a third-party QR service.</p><button class="primary" type="submit">Issue / rotate QR label</button></form><div id="ops-tokens"></div></section>
       <section class="operation-card" id="ops-evidence" tabindex="-1"><h2>Arrival evidence review</h2><label>Event<select id="ops-event"></select></label><p id="ops-event-detail" class="field-help"></p><form id="ops-review"><label>Decision<select name="decision"><option value="approve">Approve provisional evidence</option><option value="reject">Reject evidence</option></select></label><label>Review reason<textarea name="reason" minlength="8" required rows="2"></textarea></label><button class="primary" type="submit">Record review</button></form><details><summary>Independent physical guest verification</summary><form id="ops-physical"><label>Decision<select name="decision"><option value="confirmed">Confirmed in person</option><option value="rejected">Rejected</option></select></label><label>Observed ring number<input name="ring_number_seen" required maxlength="200"></label><label>Physical evidence note<textarea name="evidence_note" minlength="12" required rows="2"></textarea></label><p class="field-help">Record only a verification you actually performed. This does not certify clock integrity or create official results.</p><button class="outline" type="submit">Record physical verification</button></form></details></section>
     </div>
     <dialog id="ops-label"><h2>Private clocking QR</h2><p id="ops-label-expiry" class="muted"></p><canvas id="ops-label-canvas" aria-label="Private QR clocking label"></canvas><p class="field-help">Keep this label private. Closing clears it from this page. Lost labels must be rotated.</p><div class="dialog-actions"><button id="ops-label-close" class="outline" type="button">Close</button><button id="ops-label-download" class="primary" type="button">Download PNG</button></div></dialog>`;
@@ -218,7 +218,7 @@
   });
   form('ops-simulate', async value => {
     if (data.races.find(r => r.id === data.race)?.status !== 'active') throw new Error('Only active races accept simulated arrivals.');
-    if (!window.confirm('Create a TEST ONLY simulated arrival? This will not count as trusted hardware evidence or an official result.')) return;
+    if (!await window.ConfirmDialog.ask({ title: 'Create a test arrival?', message: 'This simulated arrival is for testing only. It never counts as trusted reader evidence or an official result.', confirmLabel: 'Create test arrival' })) return;
     const result = await post('/clocking/rfid/simulate', {
       race_id: data.race, device_id: value.device_id,
       rfid_uid: value.rfid_uid, idempotency_key: crypto.randomUUID()
@@ -229,10 +229,10 @@
   form('ops-review', async value => { if (!get('ops-event').value) throw new Error('Select an event.'); await post(`/clocking/events/${get('ops-event').value}/review`, value); await loadRace(); });
   form('ops-physical', async value => { if (!get('ops-event').value) throw new Error('Select an event.'); await post(`/clocking/events/${get('ops-event').value}/guest-verification`, value); await loadRace(); });
   for (const [button, suffix] of [['ops-open','open'],['ops-release','activate'],['ops-close','close']]) {
-    get(button).addEventListener('click', () => {
+    get(button).addEventListener('click', async () => {
       if (suffix === 'activate') {
         const race = data.races.find(r => r.id === data.race);
-        if (!window.confirm(`Start ${race?.name || 'this race'} now? The server records this moment as the release time. This cannot be undone.`)) return;
+        if (!await window.ConfirmDialog.ask({ title: `Start ${race?.name || 'this race'} now?`, message: 'The server records this moment as the release time. This cannot be undone.', confirmLabel: 'Start race', danger: true })) return;
       }
       perform(get(button), async () => { await post(`/races/${data.race}/${suffix}`, {}); await load(); });
     });

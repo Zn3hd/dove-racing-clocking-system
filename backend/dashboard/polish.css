@@ -87,3 +87,29 @@ body[data-surface=member] #login-panel .signin-title, .signin .signin-title { fo
 body[data-surface=member] .stats { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
 body[data-surface=member] .stats .panel:last-child { grid-column: auto !important; }
 @media (max-width: 420px) { body[data-surface=member] .stats strong { font-size: 20px; } body[data-surface=member] .stats .panel { padding: 12px !important; } }
+
+/* In-page confirmation dialog (confirm.js). */
+.app-confirm { width: min(440px, calc(100vw - 32px)); border: 0; border-radius: 16px; padding: 22px 20px 18px; color: #16223a; box-shadow: 0 20px 50px rgba(10, 20, 40, .3); }
+.app-confirm::backdrop { background: rgba(10, 20, 40, .45); }
+.app-confirm h2 { margin: 0 0 8px; font-size: 20px; line-height: 1.25; }
+.app-confirm-text { margin: 0 0 12px; font-size: 14px; color: #3d4b66; line-height: 1.5; }
+.app-confirm-reason { display: flex; flex-direction: column; gap: 6px; margin: 4px 0 8px; font-size: 14px; font-weight: 600; }
+.app-confirm-reason[hidden] { display: none; }
+.app-confirm-reason textarea { width: 100%; min-height: 84px; padding: 10px 12px; border: 1px solid #c3cddc; border-radius: 10px; font: 400 16px/1.4 inherit; resize: vertical; }
+.app-confirm-error { margin: 0; min-height: 0; color: #b4313a; font-size: 14px; }
+.app-confirm-error:empty { display: none; }
+.app-confirm-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+.app-confirm-actions button { min-height: 44px; padding: 0 18px; border-radius: 10px; font-weight: 700; }
+.app-confirm-actions .danger { background: #b4313a; border-color: #b4313a; color: #fff; }
+/* Race operations: pinned section bar and groups. */
+.ops-sections-nav { position: sticky; top: 0; z-index: 6; display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; overflow-x: auto; padding: 10px 0; margin: -8px 0 16px; background: var(--surface, #fff); border-bottom: 1px solid #dfe6f0; }
+.ops-sections-nav a { flex: 0 0 auto; min-height: 40px; }
+.ops-sections-nav a[aria-current] { background: #13254a !important; border-color: #13254a !important; color: #fff !important; }
+.ops-nav-group { flex: 0 0 auto; margin-left: 6px; font-size: 12px; font-weight: 700; color: #5d6a82; text-transform: uppercase; letter-spacing: .04em; }
+.ops-nav-group:first-child { margin-left: 0; }
+.ops-group { display: grid; gap: 16px; margin: 0 0 28px; }
+.ops-group-heading h2 { margin: 0; font-size: 20px; }
+.ops-group-heading p { margin: 2px 0 0; font-size: 14px; }
+.ops-group > .operation-card { margin: 0; scroll-margin-top: 72px; }
+/* Success notices fade out on their own. */
+#notice.success { border-color: #8fcdb5; background: #e3f3ec; color: #11795a; }

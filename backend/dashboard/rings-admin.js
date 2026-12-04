@@ -55,7 +55,9 @@
     document.body.append(sheet);
     document.body.classList.add("printing-labels");
     print.addEventListener("click", () => window.print());
-    close.addEventListener("click", () => { if (window.confirm("Close the labels? The codes cannot be shown again.")) closeLabels(); });
+    close.addEventListener("click", async () => {
+      if (await window.ConfirmDialog.ask({ title: "Close the labels?", message: "The codes cannot be shown again. Print the sheet first.", confirmLabel: "Close labels", danger: true })) closeLabels();
+    });
   }
   function closeLabels() {
     get("ring-label-sheet")?.remove();
@@ -77,8 +79,9 @@
       await post(`/registration-requests/${kind}/${request.id}/approve`, {}); message("Request approved."); await load();
     }));
     reject.addEventListener("click", () => act(reject, async () => {
-      const reason = window.prompt("Reason for rejecting (shown to the owner):");
-      if (!reason) return;
+      const answer = await window.ConfirmDialog.ask({ title: "Reject this request?", confirmLabel: "Reject", danger: true, reasonPrompt: "Reason (shown to the owner)" });
+      if (!answer) return;
+      const reason = answer.reason;
       await post(`/registration-requests/${kind}/${request.id}/reject`, { reason }); message("Request rejected."); await load();
     }));
     box.append(approve, reject);
@@ -119,7 +122,7 @@
         if (ring.status !== "retired") {
           const relabel = element("button", "outline small", "New label"); relabel.type = "button";
           relabel.addEventListener("click", () => act(relabel, async () => {
-            if (!window.confirm(`Issue a new label for ${ring.ring_number}? The old label stops working.`)) return;
+            if (!await window.ConfirmDialog.ask({ title: `Issue a new label for ${ring.ring_number}?`, message: "The old label stops working at once.", confirmLabel: "Issue new label" })) return;
             showLabels([await post(`/rings/${ring.id}/label`, {})]);
           }));
           row.append(relabel);
