@@ -1,20 +1,17 @@
 name: Mock race
 
-# Runs backend/scripts/mock_race.py against the test deployment.
+# Runs backend/scripts/mock_race.py against a test deployment.
 # Needs repository secrets MOCK_ADMIN_EMAIL and MOCK_ADMIN_PASSWORD.
-# Creates "Mock <run id>" records that stay in that database: test deployments only.
+# Creates "Mock <run id>" records (and, with --create-club, the club itself) that stay in
+# that database, so there is deliberately no default URL: never point it at the live service.
+# Use the staging service once it exists (PLAN.md, M0 step 2).
 
 on:
   workflow_dispatch:
     inputs:
       base_url:
-        description: API base URL
-        default: https://dove-racing-clocking-system.onrender.com
-  push:
-    branches: [test/mock-race-script]
-    paths:
-      - backend/scripts/mock_race.py
-      - .github/workflows/mock-race.yml
+        description: Test API base URL (staging only, never the live service)
+        required: true
 
 permissions:
   contents: read
@@ -36,8 +33,15 @@ jobs:
         env:
           MOCK_ADMIN_EMAIL: ${{ secrets.MOCK_ADMIN_EMAIL }}
           MOCK_ADMIN_PASSWORD: ${{ secrets.MOCK_ADMIN_PASSWORD }}
-          BASE_URL: ${{ inputs.base_url || 'https://dove-racing-clocking-system.onrender.com' }}
+          BASE_URL: ${{ inputs.base_url }}
+          LIVE_URL: https://dove-racing-clocking-system.onrender.com
         run: |
+          if [ -z "$BASE_URL" ]; then
+            echo "::error::Give the staging API base URL."; exit 1
+          fi
+          if [ "${BASE_URL%/}" = "$LIVE_URL" ]; then
+            echo "::error::That is the live service. Mock races leave records behind; use staging."; exit 1
+          fi
           if [ -z "$MOCK_ADMIN_EMAIL" ] || [ -z "$MOCK_ADMIN_PASSWORD" ]; then
             echo "::error::Add repository secrets MOCK_ADMIN_EMAIL and MOCK_ADMIN_PASSWORD, then re-run."
             exit 1

@@ -163,6 +163,24 @@ def test_activity_values_are_text_and_unknown_totals_are_not_zero(page, preview)
     expect(page.locator('#command-activity-list')).to_contain_text('<script>bad()</script>')
 
 
+def test_map_pin_tooltip_shows_loft_names_as_text(page, preview):
+    # Loft names are typed by people registering themselves; the tooltip must not render them as HTML.
+    from workspace_preview import map_data
+    data = map_data()
+    for loft in data['lofts']:
+        loft['loft_name'] = '<img src=x class=injected><b>Bold loft</b>'
+    page.route(f'**/races/{RACE}/map', lambda route: route.fulfill(json=data))
+    page.goto(preview)
+    expect(page.locator('#live-rows tr')).to_have_count(7)
+    pin = page.locator('#race-map .loft-pin').first
+    expect(pin).to_be_visible()
+    pin.hover()
+    tooltip = page.locator('.leaflet-tooltip')
+    expect(tooltip).to_be_visible()
+    expect(tooltip).to_contain_text('<img src=x class=injected><b>Bold loft</b>')
+    expect(page.locator('.leaflet-tooltip img, .leaflet-tooltip b, img.injected')).to_have_count(0)
+
+
 def test_member_scans_an_arrival_without_signing_in_again(page, preview):
     calls = []
     entry, claim = '11111111-2222-4333-8444-555555555555', '99999999-2222-4333-8444-555555555555'

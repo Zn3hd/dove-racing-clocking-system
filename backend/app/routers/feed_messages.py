@@ -13,6 +13,7 @@ from uuid import UUID
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
@@ -188,18 +189,18 @@ def toggle_like(race_id: UUID, post_id: UUID, actor: dict = Depends(current_user
 @router.put("/races/{race_id}/feed/{post_id}/photo")
 async def put_post_photo(race_id: UUID, post_id: UUID, request: Request,
                          actor: dict = Depends(current_user), db: Session = Depends(get_db)):
-    """The author adds one photo to their own post, re-encoded without location data."""
-    from .race_map import PHOTO_MAX_UPLOAD_BYTES, PHOTO_TYPES, normalized_jpeg
-    content_type = (request.headers.get("content-type") or "").split(";")[0].strip().lower()
-    if content_type not in PHOTO_TYPES:
-        raise HTTPException(415, "Upload a JPEG, PNG or WebP image")
-    body = bytearray()
-    async for chunk in request.stream():
-        body.extend(chunk)
-        if len(body) > PHOTO_MAX_UPLOAD_BYTES:
-            raise HTTPException(413, "Photo is larger than 10 MB")
-    if not body:
-        raise HTTPException(422, "Photo is empty")
+    """The author adds one photo to their own post, re-encoded without location data.
+
+    Database work and decoding run in a worker thread so arrival scans are never held up
+    (see race_map.put_loft_photo)."""
+    from .race_map import photo_format, read_photo
+    declared_format = photo_format(request)
+    await run_in_threadpool(authorize_post_photo, db, actor, race_id, post_id)
+    raw = await read_photo(request)
+    return await run_in_threadpool(store_post_photo, db, post_id, raw, declared_format)
+
+
+def authorize_post_photo(db: Session, actor: dict, race_id: UUID, post_id: UUID) -> None:
     race_viewer(db, actor, race_id)
     post = db.execute(text("""SELECT author_id,parent_id FROM race_feed_posts WHERE id=:id AND race_id=:race"""),
                       {"id": post_id, "race": race_id}).mappings().first()
@@ -207,7 +208,11 @@ async def put_post_photo(race_id: UUID, post_id: UUID, request: Request,
     if post is None or post["author_id"] != actor["id"] or post["parent_id"] is not None:
         raise HTTPException(404, "Post not found")
     consume("feed_photo_account", actor["id"], 10)
-    data, width, height = normalized_jpeg(bytes(body), PHOTO_TYPES[content_type])
+
+
+def store_post_photo(db: Session, post_id: UUID, raw: bytes, declared_format: str) -> dict:
+    from .race_map import normalized_jpeg
+    data, width, height = normalized_jpeg(raw, declared_format)
     with db.begin():
         db.execute(text("""INSERT INTO race_feed_photos(post_id,data,width,height) VALUES (:id,:data,:w,:h)
             ON CONFLICT(post_id) DO UPDATE SET data=excluded.data,width=excluded.width,height=excluded.height"""),

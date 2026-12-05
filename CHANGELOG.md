@@ -7,6 +7,22 @@ gateway `0.1.0`. Official finalization remains disabled in every release.
 
 ## [Unreleased]
 
+### Fixed (audit of 5 December)
+- **A photo upload no longer holds up arrival scans.** Loft and feed photos were decoded on the
+  server's only request loop, so while one was being processed every other request waited,
+  including arrivals, whose time is the moment the server handles them. Decoding and database work
+  now run in a worker thread. Phone photos (JPEG) are also decoded at reduced scale, which cuts
+  their processing time and memory several times over.
+- **Photo permission is checked before the upload is read.** Someone who may not change a photo is
+  refused at once, instead of after the server has buffered up to 10 MB.
+- **Photos over 50 megapixels are refused before decoding** (413). Pillow only blocks images above
+  twice its limit, so a small file could still expand to a very large bitmap.
+- **Loft names on the race map are shown as text.** The map tooltip rendered them as HTML, and loft
+  names are typed by people registering themselves. (The strict CSP already blocked scripts.)
+- **The Mock race workflow needs an explicit staging URL** and refuses the live service. It used
+  to default to the live service and also ran on pushes to `test/mock-race-script`, leaving mock
+  races, test accounts and possibly a club in the live database.
+
 ### Polish (batch 2)
 - **Race operations in two groups:** *Race day* (race, review arrivals, QR labels) comes first, then
   *Setup* (rings and registrations, pigeons, new race, readers, test tools). A section bar stays pinned
