@@ -7,6 +7,11 @@ gateway `0.1.0`. Official finalization remains disabled in every release.
 
 ## [Unreleased]
 
+### Repository housekeeping
+- **Branch cleanup workflow:** a merged pull request's branch is deleted automatically. *Actions →
+  Branch cleanup → Run workflow* deletes every branch already in `develop` (tick *dry run* to only list
+  them). `main`, `develop`, branches with an open pull request and closed-but-unmerged work are kept.
+
 ### Polish (batch 2)
 - **Race operations in two groups:** *Race day* (race, review arrivals, QR labels) comes first, then
   *Setup* (rings and registrations, pigeons, new race, readers, test tools). A section bar stays pinned
