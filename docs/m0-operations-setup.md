@@ -83,6 +83,9 @@ Why: nothing reaches staging or live without passing the automated checks.
 2. Turn on **Require a pull request before merging** and **Require status checks to pass**, and
    select `test`, `qr-browser`, `gateway (ubuntu-latest)` and `esp32-build`.
 3. Turn on **Do not allow force pushes**.
+4. Merged branches are deleted by the **Branch cleanup** workflow. To clear old ones: **Actions** →
+   **Branch cleanup** → **Run workflow** (tick *dry run* first to see the list). It never deletes
+   `main`, `develop` or a branch with an open pull request.
 
 ---
 
