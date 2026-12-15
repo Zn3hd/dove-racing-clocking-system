@@ -20,10 +20,22 @@ def database_url() -> str:
         raise RuntimeError("Set DATABASE_URL to a PostgreSQL connection string")
     return url
 
+def connect_timeout_seconds() -> int:
+    """How long to wait for a new database connection before failing.
+
+    Without a limit an unreachable database makes every request hang and fills the worker
+    threads, so the whole service stops answering. The default leaves room for a paused free
+    database to wake; a failed request is retried by readers and phones from their queues."""
+    raw = (os.getenv("DB_CONNECT_TIMEOUT") or "15").strip()
+    if not raw.isdigit() or not 1 <= int(raw) <= 120:
+        raise RuntimeError("DB_CONNECT_TIMEOUT must be a whole number of seconds from 1 to 120")
+    return int(raw)
+
 def get_engine():
     global _engine, _factory
     if _engine is None:
-        _engine = create_engine(database_url(), pool_pre_ping=True)
+        _engine = create_engine(database_url(), pool_pre_ping=True,
+                                connect_args={"connect_timeout": connect_timeout_seconds()})
         _factory = sessionmaker(bind=_engine, expire_on_commit=False)
     return _engine
 

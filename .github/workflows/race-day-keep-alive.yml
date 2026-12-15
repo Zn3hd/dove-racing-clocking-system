@@ -1,0 +1,64 @@
+name: Race day keep-alive
+
+# Keeps the free web service and database awake for a race window, so the first birds are not
+# stamped late by a cold start (arrival time is the server receipt time; see ADR 0001 and 0007).
+# Start it about 2 hours before release: Actions -> Race day keep-alive -> Run workflow.
+# Cancel it after the race closes. It only reads GET /health/ready, so it changes nothing.
+#
+# GitHub shows "Run workflow" only for workflows on the default branch (main), so this works
+# after the next develop -> main release. Until then, use an uptime monitor on /health/ready
+# (docs/m0-operations-setup.md, step 4), which also sends the down alerts.
+
+on:
+  workflow_dispatch:
+    inputs:
+      hours:
+        description: How long to keep the service awake
+        type: choice
+        options: ['1', '2', '3', '4', '5']
+        default: '4'
+      base_url:
+        description: Service to keep awake
+        default: https://dove-racing-clocking-system.onrender.com
+
+permissions:
+  contents: read
+
+concurrency:
+  group: race-day-keep-alive-${{ inputs.base_url }}
+  cancel-in-progress: true
+
+jobs:
+  keep-alive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    steps:
+      - name: Ping /health/ready every 4 minutes
+        env:
+          BASE_URL: ${{ inputs.base_url }}
+          HOURS: ${{ inputs.hours }}
+        run: |
+          case "$BASE_URL" in https://*) ;; *) echo "::error::base_url must start with https://"; exit 1 ;; esac
+          url="${BASE_URL%/}/health/ready"
+          # Every 4 minutes: the free database pauses after 5 idle minutes, the web service after 15.
+          end=$((SECONDS + HOURS * 3600))
+          pings=0; failures=0
+          while [ "$SECONDS" -lt "$end" ]; do
+            started=$SECONDS
+            status=$(curl -s -o /dev/null -w '%{http_code}' --max-time 90 "$url" || echo 000)
+            waited=$((SECONDS - started))
+            pings=$((pings + 1))
+            if [ "$status" = "200" ]; then
+              echo "$(date -u +%H:%M:%S) ready in ${waited}s"
+            else
+              failures=$((failures + 1))
+              echo "::warning::$(date -u +%H:%M:%S) not ready (HTTP $status after ${waited}s)"
+            fi
+            sleep 240
+          done
+          {
+            echo "### Race day keep-alive"
+            echo "$pings pings to \`$url\` over $HOURS h; $failures not ready."
+          } >> "$GITHUB_STEP_SUMMARY"
+          # Fail the run (GitHub emails the owner) if the service was ever not ready.
+          [ "$failures" -eq 0 ]

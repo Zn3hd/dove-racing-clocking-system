@@ -7,9 +7,11 @@ from pathlib import Path
 from typing import Literal
 from fastapi import FastAPI, HTTPException
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import RedirectResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 from pydantic import BaseModel, Field
+from sqlalchemy import text
 from .calculations import distance_meters, speed_mpm, convert_speed
+from .database import get_engine
 
 from .routers.clubs import router as clubs_router
 from .routers.races import router as races_router
@@ -107,6 +109,24 @@ class FlightCalculation(BaseModel):
 @app.get("/health")
 def health():
     return {"status": "ok", "mode": "development", "version": VERSION, "official_clocking_enabled": False}
+
+@app.get("/health/ready")
+def health_ready():
+    """For uptime monitors and the race-day keep-alive. Unlike /health it reaches the database,
+    so pinging it keeps both the web service and a free (auto-pausing) database awake: arrival
+    time is the server receipt time, and a cold start would stamp the first birds late."""
+    no_store = {"Cache-Control": "no-store"}
+    started = time.perf_counter()
+    try:
+        with get_engine().connect() as connection:
+            connection.execute(text("SELECT 1"))
+    except Exception as exc:  # Any failure means "not ready"; never echo connection details.
+        log.warning("health_ready database_unavailable error=%s", type(exc).__name__)
+        return JSONResponse(status_code=503, headers=no_store, content={
+            "status": "unavailable", "database": "unavailable", "official_clocking_enabled": False})
+    return JSONResponse(headers=no_store, content={
+        "status": "ok", "database": "ok", "version": VERSION, "official_clocking_enabled": False,
+        "database_ms": round((time.perf_counter() - started) * 1000, 1)})
 
 @app.post("/calculations/flight")
 def calculate_flight(payload: FlightCalculation):

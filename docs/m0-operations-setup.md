@@ -11,9 +11,16 @@ At go-live, once the client approves: **1** and the paid part of **3** (always-o
 ### Testing on free hosting
 - The free web service sleeps when idle and the free database pauses, so the first request after a
   quiet spell is slow. Timing measured now is **indicative only**.
-- Before every test race, sign in and open the race page 2–3 minutes before the release; that wakes
-  both the web service and the database. `/health` alone wakes only the web service.
-- Free plans have monthly usage limits; keep staging sleeping when it is not being used.
+- **Keep it awake for the race window.** From about 2 hours before release until the race closes,
+  something must call `/health/ready` every few minutes. It reaches the database, so it keeps both
+  the web service and the database awake. (`/health` alone wakes only the web service.) Use either:
+  - the uptime monitor from step 4, pointed at `/health/ready`, resumed before the race and paused
+    afterwards; or
+  - GitHub → **Actions** → **Race day keep-alive** → **Run workflow** (choose the hours), cancelled
+    when the race closes. It appears there only after the next `develop` → `main` release.
+- As a final check, sign in and open the race page 2–3 minutes before the release.
+- Free plans have monthly usage limits: keep the service awake only during race windows, and keep
+  staging sleeping when it is not being used.
 
 ---
 
@@ -70,8 +77,10 @@ mistake or an expired plan.
 ## 4. Alerts when the site is down (UptimeRobot or similar, free)
 1. Create a free account at an uptime-monitoring service (UptimeRobot, Better Stack, …) and install
    its phone app for push alerts.
-2. Add an **HTTP(s)** monitor for `https://dove-racing-clocking-system.onrender.com/health`, every
-   **1–5 minutes**, alert after 2 failures.
+2. Add an **HTTP(s)** monitor for `https://dove-racing-clocking-system.onrender.com/health/ready`,
+   every **4 minutes**, alert after 2 failures. It answers 503 when the database cannot be reached,
+   so the alert covers both. While on free hosting, pause it between race days (it keeps the service
+   awake, which uses free hours) and resume it about 2 hours before each release.
 3. Add the race director and the chairman as alert contacts for race days.
 4. Optional: also monitor the staging `/health`.
 

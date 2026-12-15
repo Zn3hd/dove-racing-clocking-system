@@ -7,6 +7,19 @@ gateway `0.1.0`. Official finalization remains disabled in every release.
 
 ## [Unreleased]
 
+### Race-day keep-alive
+- **`GET /health/ready`** checks the database as well as the web service (`200` with the database
+  round trip, `503` when it cannot be reached; connection details are never shown). Uptime monitors
+  and the race-day keep-alive call it, so the free database stays awake too, not only the web
+  service. A cold start would otherwise stamp the first arrivals late.
+- **Race day keep-alive workflow** (Actions → Race day keep-alive): pings `/health/ready` every 4
+  minutes for 1–5 hours and fails, which emails the owner, if the service was ever not ready. It can
+  be started once it reaches `main` with the next release; until then use the uptime monitor
+  (`docs/m0-operations-setup.md`, step 4).
+- **Database connect timeout.** A new connection now gives up after 15 seconds (`DB_CONNECT_TIMEOUT`,
+  1–120). Before, an unreachable database made every request wait indefinitely, filling the worker
+  threads until the whole service stopped answering. Readers and phones retry from their queues.
+
 ### Polish (batch 2)
 - **Race operations in two groups:** *Race day* (race, review arrivals, QR labels) comes first, then
   *Setup* (rings and registrations, pigeons, new race, readers, test tools). A section bar stays pinned
