@@ -182,3 +182,83 @@ def test_loft_photo_upload_is_owner_or_admin_only_and_strips_location(scenario):
     assert c.delete(path, headers=member).status_code == 200
     assert c.get(path, headers=admin).status_code == 404
     assert c.delete(path, headers=member).status_code == 404
+
+
+def test_photo_permission_is_checked_before_the_upload_is_read(scenario):
+    """Someone who may not change the photo is refused without the server buffering 10 MB.
+
+    The body is streamed without a Content-Length header (as a chunked upload is), so only
+    the order of the checks can refuse it with 403/404 instead of reading it and saying 413."""
+    s = scenario
+    c = s["client"]
+    _, race, _ = club_race(s)
+    member = s["headers"](s["member"])
+
+    def oversized():
+        for _ in range(11):
+            yield b"\xff" * 1_000_000
+
+    other_loft = c.put(f"/lofts/{s['loft_guest']}/photo",
+                       headers={**member, "Content-Type": "image/jpeg"}, content=oversized())
+    assert other_loft.status_code == 403, other_loft.text
+    post = c.post(f"/races/{race}/feed", headers=member, json={"body": "Home safe"}).json()["id"]
+    someone_elses = c.put(f"/races/{race}/feed/{post}/photo",
+                          headers={**s["headers"](s["admin"]), "Content-Type": "image/jpeg"},
+                          content=oversized())
+    assert someone_elses.status_code == 404, someone_elses.text
+
+
+def test_photo_over_the_pixel_limit_is_refused_before_decoding(scenario):
+    """A small file that expands past 50 megapixels is refused, not decoded (Pillow only warns below 2x)."""
+    s = scenario
+    c = s["client"]
+    club_race(s)
+    huge = io.BytesIO()
+    Image.new("L", (8000, 7000)).save(huge, format="PNG")  # 56 MP, a few hundred KB on disk.
+    response = c.put(f"/lofts/{s['loft_member']}/photo",
+                     headers={**s["headers"](s["member"]), "Content-Type": "image/png"},
+                     content=huge.getvalue())
+    assert response.status_code == 413, response.text
+    assert "megapixels" in response.json()["detail"]
+
+
+def test_photo_processing_does_not_stall_other_requests(scenario, monkeypatch):
+    """Arrival time is the server receipt time: a photo being processed must not hold up
+    other requests (such as arrival scans) on the single server process."""
+    import asyncio
+    import time
+
+    import httpx
+
+    from app.main import app
+    from app.routers import race_map
+
+    s = scenario
+    club_race(s)
+    original = race_map.normalized_jpeg
+
+    def slow_normalize(raw, declared_format):
+        time.sleep(1.0)  # Stands in for decoding a large photo on a slow CPU.
+        return original(raw, declared_format)
+
+    monkeypatch.setattr(race_map, "normalized_jpeg", slow_normalize)
+    headers = {**s["headers"](s["member"]), "Content-Type": "image/jpeg"}
+
+    async def scenario_run():
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+            # Measured from the start: if processing blocks the event loop, even this
+            # coroutine's own wake-up after 0.3 s is held back until the photo is done.
+            started = time.perf_counter()
+            upload = asyncio.create_task(
+                client.put(f"/lofts/{s['loft_member']}/photo", headers=headers, content=image_bytes()))
+            await asyncio.sleep(0.3)  # The upload is now inside photo processing.
+            health = await client.get("/health")
+            answered_after = time.perf_counter() - started
+            return health, answered_after, await upload
+
+    health, answered_after, upload = asyncio.run(scenario_run())
+    assert upload.status_code == 200, upload.text
+    assert health.status_code == 200
+    # Unblocked: about 0.3 s. Blocked behind the 1 s photo: well over 1 s.
+    assert answered_after < 0.8, f"/health answered after {answered_after:.2f}s, held up by a photo upload"

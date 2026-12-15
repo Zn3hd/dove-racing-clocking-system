@@ -10,6 +10,7 @@ import io
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi.concurrency import run_in_threadpool
 from PIL import Image, ImageOps, UnidentifiedImageError
 from sqlalchemy import text
 from sqlalchemy.orm import Session
@@ -29,8 +30,10 @@ HISTORY_LIMIT = 20
 PHOTO_MAX_UPLOAD_BYTES = 10_000_000
 PHOTO_MAX_EDGE = 1280
 PHOTO_TYPES = {"image/jpeg": "JPEG", "image/png": "PNG", "image/webp": "WEBP"}
-# Refuse decompression bombs: a small file that expands to a huge bitmap.
-Image.MAX_IMAGE_PIXELS = 50_000_000
+# Refuse decompression bombs: a small file that expands to a huge bitmap. Pillow only raises
+# above twice this value, so normalized_jpeg also checks the size itself before decoding.
+PHOTO_MAX_PIXELS = 50_000_000
+Image.MAX_IMAGE_PIXELS = PHOTO_MAX_PIXELS
 
 
 # ---------------------------------------------------------------- access
@@ -286,11 +289,20 @@ def get_loft_photo(loft_id: UUID, actor: dict = Depends(current_user), db: Sessi
 
 
 def normalized_jpeg(raw: bytes, declared_format: str) -> tuple[bytes, int, int]:
-    """Re-encode to a bounded JPEG; drops EXIF, including any embedded GPS position."""
+    """Re-encode to a bounded JPEG; drops EXIF, including any embedded GPS position.
+
+    CPU-heavy: call it from a worker thread (run_in_threadpool), never on the event loop.
+    """
     try:
         with Image.open(io.BytesIO(raw)) as source:
             if source.format != declared_format:
                 raise HTTPException(415, "File content does not match its image type")
+            if source.width * source.height > PHOTO_MAX_PIXELS:
+                raise HTTPException(413, f"Photo is larger than {PHOTO_MAX_PIXELS // 1_000_000} megapixels. "
+                                         "Use a smaller photo.")
+            if source.format == "JPEG":
+                # Decode phone photos at a reduced scale: far less CPU and memory for the same result.
+                source.draft(None, (PHOTO_MAX_EDGE, PHOTO_MAX_EDGE))
             source.load()
             image = ImageOps.exif_transpose(source)
             image.thumbnail((PHOTO_MAX_EDGE, PHOTO_MAX_EDGE))
@@ -310,15 +322,23 @@ def normalized_jpeg(raw: bytes, declared_format: str) -> tuple[bytes, int, int]:
         raise HTTPException(422, "The photo could not be read. Use a JPEG, PNG or WebP image.") from exc
 
 
-@router.put("/lofts/{loft_id}/photo")
-async def put_loft_photo(loft_id: UUID, request: Request,
-                         actor: dict = Depends(current_user), db: Session = Depends(get_db)):
+# Photo uploads are async only so the body can be streamed. The server runs one process, and
+# arrival time is the moment a request is handled, so every database call and the image
+# decoding run in a worker thread: a photo must never hold up an arrival scan.
+
+def photo_format(request: Request) -> str:
+    """Check the declared type and size before anything else; returns the Pillow format name."""
     content_type = (request.headers.get("content-type") or "").split(";")[0].strip().lower()
     if content_type not in PHOTO_TYPES:
         raise HTTPException(415, "Upload a JPEG, PNG or WebP image")
     declared = request.headers.get("content-length")
     if declared and declared.isdigit() and int(declared) > PHOTO_MAX_UPLOAD_BYTES:
         raise HTTPException(413, "Photo is larger than 10 MB")
+    return PHOTO_TYPES[content_type]
+
+
+async def read_photo(request: Request) -> bytes:
+    """Stream the body with a hard cap. Call only after the uploader has been authorized."""
     body = bytearray()
     async for chunk in request.stream():
         body.extend(chunk)
@@ -326,12 +346,28 @@ async def put_loft_photo(loft_id: UUID, request: Request,
             raise HTTPException(413, "Photo is larger than 10 MB")
     if not body:
         raise HTTPException(422, "Photo is empty")
+    return bytes(body)
+
+
+def authorize_loft_photo(db: Session, actor: dict, loft_id: UUID) -> None:
     try:
         photo_editor(db, actor, loft_id)
     finally:
         db.rollback()
     consume("loft_photo_account", actor["id"], 20)
-    data, width, height = normalized_jpeg(bytes(body), PHOTO_TYPES[content_type])
+
+
+@router.put("/lofts/{loft_id}/photo")
+async def put_loft_photo(loft_id: UUID, request: Request,
+                         actor: dict = Depends(current_user), db: Session = Depends(get_db)):
+    declared_format = photo_format(request)
+    await run_in_threadpool(authorize_loft_photo, db, actor, loft_id)
+    raw = await read_photo(request)
+    return await run_in_threadpool(store_loft_photo, db, actor, loft_id, raw, declared_format)
+
+
+def store_loft_photo(db: Session, actor: dict, loft_id: UUID, raw: bytes, declared_format: str) -> dict:
+    data, width, height = normalized_jpeg(raw, declared_format)
     with db.begin():
         db.execute(text("""
             INSERT INTO loft_photos(loft_id,content_type,data,width,height,uploaded_by)

@@ -283,7 +283,10 @@
           title: loft.loft_name, alt: loft.loft_name, keyboard: true, riseOnHover: true,
           zIndexOffset: medal ? 1000 - loft.best_rank * 100 : 0,
         });
-        marker.bindTooltip(loft.loft_name + " · " + km(loft.distance_meters) + (loft.best_rank ? " · best #" + loft.best_rank : ""), { direction: "top", offset: [0, -10] });
+        // Leaflet renders string tooltips as HTML; loft names are user-typed, so pass a text-only element.
+        const tooltip = document.createElement("span");
+        tooltip.textContent = loft.loft_name + " · " + km(loft.distance_meters) + (loft.best_rank ? " · best #" + loft.best_rank : "");
+        marker.bindTooltip(tooltip, { direction: "top", offset: [0, -10] });
         marker.on("click keypress", () => this.openProfile(loft.loft_id));
         marker.addTo(this.layer);
       }
