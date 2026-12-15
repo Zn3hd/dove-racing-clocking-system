@@ -125,7 +125,7 @@ Written as *Given / When / Then*. Each must pass on staging before M2.
 ## 6. Risks
 | Risk | Effect | Mitigation | Owner |
 |---|---|---|---|
-| Free hosting sleeps or pauses | Late arrival times, lost scans during tests | Testing: warm up before each test race, treat timing as indicative; go-live: paid always-on hosting (ADR 0007, M3) | Owner |
+| Free hosting sleeps or pauses | Late arrival times, lost scans during tests | Testing: keep-alive on `/health/ready` for each race window (uptime monitor or the Race day keep-alive workflow), treat timing as indicative; go-live: paid always-on hosting (ADR 0007, M3) | Owner |
 | Data loss (bad migration, expired plan) | Season records gone | Restore window, drill, pre-race snapshots | Owner |
 | Poor connectivity at lofts | Delayed scans | Device queues; acceptance test 2 | Developer |
 | Reader hardware supply or faults | Lofts cannot clock by RFID | QR fallback; spare readers | Club |
